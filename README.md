@@ -13,57 +13,48 @@ NOVA is an Android-first project that helps users understand video content in Tu
 - Transcribe speech, preserve timestamps, and translate dialogue into Turkish.
 - Detect and track speakers so different characters can receive distinct Turkish voices.
 - Generate synchronized Turkish audio as MP3/WAV.
-- Later: live listening/translation for supported playback setups, TV audio routing, and optional lip synchronization.
 
 ## MVP scope
 
-The first practical milestone is **offline-capable audio translation from a user-provided media file**:
+Import permitted media, extract audio, transcribe, translate to Turkish, generate speech, and export synchronized audio/subtitles. Subscription services may use DRM and restrict extraction; NOVA will not bypass DRM, paywalls, access controls, or platform restrictions.
 
-1. Import a supported local video/audio file.
-2. Extract audio with FFmpeg.
-3. Transcribe speech with a locally runnable Whisper implementation.
-4. Translate segments into Turkish with a free/local translation model.
-5. Generate Turkish speech with an open-source TTS engine.
-6. Export a timestamped MP3/WAV track and subtitle/transcript file.
+## Stable Android identity and updates
 
-URL and title-based source discovery will be added through lawful, accessible sources. A title or platform name does not guarantee that NOVA can retrieve the film. Subscription services may use DRM and restrict extraction; NOVA will not bypass DRM, paywalls, access controls, or platform restrictions. In those cases, the user must provide media they are authorized to process, or NOVA can use a permitted source/track.
+- Application ID is permanently com.nova.translator. Do not change it for normal updates.
+- All installable releases must be signed with the same private release keystore.
+- Never commit the keystore, passwords, API keys, or signing material to this repository.
+- Release APKs are published as GitHub Releases from version tags such as v0.2.0.
+- The in-app update checker reads the latest GitHub Release and installs its APK.
+- Increase NOVA_VERSION_CODE for every release; it must always be higher than the previous release.
 
-## Proposed technical direction
+### One-time GitHub signing setup
 
-| Area | Candidate |
-|---|---|
-| Android app | Kotlin |
-| Audio/video processing | FFmpeg |
-| Speech recognition | whisper.cpp |
-| Translation | Open-source/local translation models |
-| Turkish speech | Piper or another compatible open-source TTS engine |
-| Speaker separation | Evaluate open-source diarization options |
-| Output | MP3, WAV, SRT/VTT |
+Create one private Android release keystore, keep a secure offline backup, and configure these repository Actions secrets under Settings → Secrets and variables → Actions:
 
-These are candidate components, not claims that every feature is already implemented. Model size, Android compatibility, device performance, and licenses must be validated before integration.
+- NOVA_KEYSTORE_BASE64: Base64-encoded keystore file contents
+- NOVA_KEYSTORE_PASSWORD: keystore password
+- NOVA_KEY_ALIAS: key alias
+- NOVA_KEY_PASSWORD: key password
+
+Optional Actions variable:
+- NOVA_VERSION_CODE: monotonically increasing integer; default is 2
+
+Do not regenerate or replace this keystore for future updates. If it is lost, existing installations cannot receive normally signed in-place updates.
+
+### First-install compatibility warning
+
+Earlier GitHub Actions debug APKs were signed with temporary runner debug keys. A release signed with the permanent key will not update those debug installs in place. For the first transition only, uninstall the old debug build and install the first permanent-key release. Back up app data first; uninstalling may erase it. After that transition, future releases signed with the same keystore can update in place.
 
 ## Cost and privacy rules
 
 - No paid API, subscription, or credit-based service is required by design.
 - No paid service may be enabled automatically.
 - Prefer on-device processing where practical.
-- If an optional hosted/free-tier service is ever proposed, disclose its limits and data handling first.
 - Do not upload users' media without their clear consent.
 
-## Development milestones
+## Current implementation status
 
-- [ ] Repository and Android project foundation
-- [ ] Media import and FFmpeg audio extraction
-- [ ] Speech recognition and timestamped segments
-- [ ] Turkish translation
-- [ ] Turkish TTS and audio export
-- [ ] Speaker-aware voice assignment
-- [ ] Legal source discovery by URL/title
-- [ ] Live translation and supported TV audio workflows
-
-## Current status
-
-This repository is the project starting point. Features above are goals until implemented, tested, and documented. The first deliverable is a working Android MVP that imports a permitted media file and exports a Turkish audio track.
+The repository contains the Android project foundation, local media picker, file metadata display, and an initial GitHub Releases update-checking screen. Speech recognition, translation, speaker separation, Turkish TTS, and synchronized export remain to be implemented and tested.
 
 ## License
 
