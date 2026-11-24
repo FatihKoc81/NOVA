@@ -57,7 +57,6 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
 
-private const val CURRENT_VERSION = "0.1.0"
 private const val RELEASES_API = "https://api.github.com/repos/FatihKoc81/NOVA/releases/latest"
 
 class MainActivity : ComponentActivity() {
@@ -136,8 +135,8 @@ class MainActivity : ComponentActivity() {
                 return@launch
             }
             val (latestVersion, apkUrl) = release
-            if (latestVersion == CURRENT_VERSION) {
-                showMessage("NOVA güncel. Yüklü sürüm: $CURRENT_VERSION")
+            if (latestVersion == BuildConfig.VERSION_NAME) {
+                showMessage("NOVA güncel. Yüklü sürüm: $BuildConfig.VERSION_NAME")
                 return@launch
             }
             if (!packageManager.canRequestPackageInstalls()) {
@@ -260,7 +259,7 @@ private fun NovaHome(onCheckUpdates: ((String) -> Unit) -> Unit) {
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         Text("Uygulama ayarları", style = MaterialTheme.typography.headlineSmall)
-                        Text("Sürüm: $CURRENT_VERSION")
+                        Text("Sürüm: $BuildConfig.VERSION_NAME")
                         Button(
                             onClick = { onCheckUpdates { message = it } },
                             modifier = Modifier.fillMaxWidth()
