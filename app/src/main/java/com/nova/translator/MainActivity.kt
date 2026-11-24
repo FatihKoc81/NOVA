@@ -135,8 +135,9 @@ class MainActivity : ComponentActivity() {
                 return@launch
             }
             val (latestVersion, apkUrl) = release
-            if (latestVersion == BuildConfig.VERSION_NAME) {
-                showMessage("NOVA güncel. Yüklü sürüm: $BuildConfig.VERSION_NAME")
+            val installedVersion = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
+            if (latestVersion == installedVersion) {
+                showMessage("NOVA güncel. Yüklü sürüm: $installedVersion")
                 return@launch
             }
             if (!packageManager.canRequestPackageInstalls()) {
@@ -259,7 +260,7 @@ private fun NovaHome(onCheckUpdates: ((String) -> Unit) -> Unit) {
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         Text("Uygulama ayarları", style = MaterialTheme.typography.headlineSmall)
-                        Text("Sürüm: $BuildConfig.VERSION_NAME")
+                        Text("Sürüm: ${context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()}")
                         Button(
                             onClick = { onCheckUpdates { message = it } },
                             modifier = Modifier.fillMaxWidth()
