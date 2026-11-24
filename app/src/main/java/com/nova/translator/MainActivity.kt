@@ -67,22 +67,33 @@ class MainActivity : ComponentActivity() {
             if (intent.action != DownloadManager.ACTION_DOWNLOAD_COMPLETE) return
             val id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
             if (id != pendingDownloadId) return
-            val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
-            val uri = manager.getUriForDownloadedFile(id)
-            if (uri == null) {
-                Toast.makeText(context, "APK indirilemedi. Tekrar deneyin.", Toast.LENGTH_LONG).show()
-                return
+            try {
+                val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+                val status = manager.query(android.app.DownloadManager.Query().setFilterById(id)).use { cursor ->
+                    if (!cursor.moveToFirst()) -1 else cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                }
+                if (status != DownloadManager.STATUS_SUCCESSFUL) {
+                    Toast.makeText(context, "APK indirilemedi. Güncellemeyi yeniden deneyin.", Toast.LENGTH_LONG).show()
+                    return
+                }
+                val uri = manager.getUriForDownloadedFile(id)
+                if (uri == null) {
+                    Toast.makeText(context, "İndirilen APK açılamadı.", Toast.LENGTH_LONG).show()
+                    return
+                }
+                if (!packageManager.canRequestPackageInstalls()) {
+                    Toast.makeText(context, "NOVA için bilinmeyen uygulama yükleme iznini açın, sonra güncellemeyi yeniden başlatın.", Toast.LENGTH_LONG).show()
+                    startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    return
+                }
+                val install = Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(uri, "application/vnd.android.package-archive")
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                startActivity(install)
+            } catch (error: Exception) {
+                Toast.makeText(context, "Güncelleme kurulumu açılamadı: ${error.localizedMessage ?: "bilinmeyen hata"}", Toast.LENGTH_LONG).show()
             }
-            if (!packageManager.canRequestPackageInstalls()) {
-                Toast.makeText(context, "Kurulum izni gerekli. İzni verdikten sonra güncellemeyi yeniden başlatın.", Toast.LENGTH_LONG).show()
-                startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
-                return
-            }
-            val install = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(uri, "application/vnd.android.package-archive")
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            startActivity(install)
         }
     }
 
@@ -101,6 +112,7 @@ class MainActivity : ComponentActivity() {
 
     private fun checkForUpdates(showMessage: (String) -> Unit) {
         lifecycleScope.launch {
+            try {
             showMessage("Güncellemeler denetleniyor…")
             val release = withContext(Dispatchers.IO) {
                 runCatching {
@@ -155,6 +167,9 @@ class MainActivity : ComponentActivity() {
             val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
             pendingDownloadId = manager.enqueue(request)
             showMessage("Yeni sürüm $latestVersion bulundu. APK indiriliyor; indirme tamamlanınca Android kurulum ekranı açılacak.")
+            } catch (error: Exception) {
+                showMessage("Güncelleme kontrolü başarısız: ${error.localizedMessage ?: "beklenmeyen hata"}. Uygulama açık kalıyor.")
+            }
         }
     }
 }
