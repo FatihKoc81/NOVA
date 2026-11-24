@@ -26,6 +26,16 @@ jobs:
           name: NOVA-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+      - name: Publish installable test update
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.2.1
+          name: NOVA 0.2.1 (Test)
+          target_commitish: ${{ github.sha }}
+          files: app/build/outputs/apk/debug/*.apk
+          generate_release_notes: true
+          make_latest: true
+          fail_on_unmatched_files: true
   signed-release:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
@@ -53,7 +63,7 @@ jobs:
           NOVA_VERSION_CODE: ${{ vars.NOVA_VERSION_CODE }}
           NOVA_VERSION_NAME: ${{ github.ref_name }}
         run: |
-          VERSION_CODE="${NOVA_VERSION_CODE:-2}"
+          VERSION_CODE="${NOVA_VERSION_CODE:-3}"
           VERSION_NAME="${NOVA_VERSION_NAME#v}"
           gradle --no-daemon assembleRelease -PNOVA_VERSION_CODE="$VERSION_CODE" -PNOVA_VERSION_NAME="$VERSION_NAME"
       - name: Publish APK release
