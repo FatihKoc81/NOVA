@@ -279,6 +279,10 @@ private fun NovaHome(onCheckUpdates: ((String) -> Unit) -> Unit) {
                             style = MaterialTheme.typography.bodyMedium
                         )
                         Button(
+                            onClick = { onCheckUpdates { message = it } },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Uygulamayı güncelle") }
+                        Button(
                             onClick = { mediaPicker.launch(arrayOf("video/*", "audio/*")) },
                             modifier = Modifier.fillMaxWidth()
                         ) { Text(if (selectedMedia == null) "Video / ses dosyası seç" else "Başka medya seç") }
