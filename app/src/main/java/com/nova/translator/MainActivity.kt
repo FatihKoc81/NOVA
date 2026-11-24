@@ -1,6 +1,7 @@
 package com.nova.translator
 
 import android.app.DownloadManager
+import android.graphics.BitmapFactory
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -17,6 +18,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +40,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -199,6 +204,20 @@ private fun NovaHome(onCheckUpdates: ((String) -> Unit) -> Unit) {
     var message by remember { mutableStateOf<String?>(null) }
     var selectedUri by remember { mutableStateOf<Uri?>(null) }
     var selectedMedia by remember { mutableStateOf<MediaDetails?>(null) }
+    var selectedImage by remember { mutableStateOf<ImageBitmap?>(null) }
+
+    val imagePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            selectedImage = runCatching {
+                context.contentResolver.openInputStream(uri)?.use { stream ->
+                    BitmapFactory.decodeStream(stream)?.asImageBitmap()
+                }
+            }.getOrNull()
+            message = if (selectedImage != null) "Fotoğraf NOVA ekranına eklendi." else "Fotoğraf açılamadı. Başka bir görsel seçin."
+        }
+    }
 
     val mediaPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -263,6 +282,19 @@ private fun NovaHome(onCheckUpdates: ((String) -> Unit) -> Unit) {
                             onClick = { mediaPicker.launch(arrayOf("video/*", "audio/*")) },
                             modifier = Modifier.fillMaxWidth()
                         ) { Text(if (selectedMedia == null) "Video / ses dosyası seç" else "Başka medya seç") }
+                        OutlinedButton(
+                            onClick = { imagePicker.launch(arrayOf("image/*")) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Fotoğraf / görsel ekle") }
+                        selectedImage?.let { bitmap ->
+                            Image(
+                                bitmap = bitmap,
+                                contentDescription = "Seçilen görsel",
+                                modifier = Modifier.fillMaxWidth().height(180.dp),
+                                contentScale = ContentScale.Fit
+                            )
+                            OutlinedButton(onClick = { selectedImage = null }) { Text("Görseli kaldır") }
+                        }
 
                         selectedMedia?.let { media ->
                             Column(
