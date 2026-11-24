@@ -5,14 +5,18 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.provider.OpenableColumns
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,7 +29,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -36,6 +39,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
@@ -45,6 +49,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.Locale
 
 private const val CURRENT_VERSION = "0.1.0"
 private const val RELEASES_API = "https://api.github.com/repos/FatihKoc81/NOVA/releases/latest"
@@ -80,7 +85,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val filter = IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE)
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(downloadReceiver, filter, Context.RECEIVER_EXPORTED)
-        else { registerReceiver(downloadReceiver, filter) }
+        else registerReceiver(downloadReceiver, filter)
         setContent { NovaHome(onCheckUpdates = ::checkForUpdates) }
     }
 
@@ -148,12 +153,68 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private data class MediaDetails(val name: String, val duration: String, val type: String)
+
+private fun readMediaDetails(context: Context, uri: Uri): MediaDetails {
+    var name = "Seçilen medya"
+    context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+        if (cursor.moveToFirst()) {
+            val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+            if (index >= 0) name = cursor.getString(index) ?: name
+        }
+    }
+
+    var durationText = "Süre bilgisi alınamadı"
+    val retriever = MediaMetadataRetriever()
+    try {
+        retriever.setDataSource(context, uri)
+        val durationMs = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
+        if (durationMs != null && durationMs > 0) {
+            val totalSeconds = durationMs / 1000
+            durationText = String.format(
+                Locale.getDefault(),
+                "%02d:%02d:%02d",
+                totalSeconds / 3600,
+                (totalSeconds % 3600) / 60,
+                totalSeconds % 60
+            )
+        }
+    } catch (_: Exception) {
+        durationText = "Ses dosyası"
+    } finally {
+        runCatching { retriever.release() }
+    }
+
+    val mime = context.contentResolver.getType(uri).orEmpty()
+    val type = if (mime.startsWith("audio/")) "Ses dosyası" else "Video dosyası"
+    return MediaDetails(name, durationText, type)
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun NovaHome(onCheckUpdates: ((String) -> Unit) -> Unit) {
+    val context = LocalContext.current
     var menuExpanded by remember { mutableStateOf(false) }
     var settingsOpen by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
+    var selectedUri by remember { mutableStateOf<Uri?>(null) }
+    var selectedMedia by remember { mutableStateOf<MediaDetails?>(null) }
+
+    val mediaPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+            selectedUri = uri
+            selectedMedia = runCatching { readMediaDetails(context, uri) }
+                .getOrElse { MediaDetails("Seçilen medya", "Süre bilgisi alınamadı", "Medya dosyası") }
+        }
+    }
 
     MaterialTheme {
         Surface(modifier = Modifier.fillMaxSize()) {
@@ -189,17 +250,54 @@ private fun NovaHome(onCheckUpdates: ((String) -> Unit) -> Unit) {
                 } else {
                     Column(
                         modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
-                        verticalArrangement = Arrangement.Center,
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text("NOVA", style = MaterialTheme.typography.displayMedium)
-                        Text("AI Video Translation & Voice Engine")
-                        Text("Videoları Türkçe dinle", modifier = Modifier.padding(top = 24.dp))
-                        Button(onClick = { }) { Text("Medya seç") }
-                        OutlinedButton(onClick = { }) { Text("Video bağlantısı ekle") }
+                        Text("Videoları Türkçe dinle")
                         Text(
-                            "İlk sürüm: medya içe aktarma ve Türkçe ses üretimi",
-                            modifier = Modifier.padding(top = 20.dp)
+                            "Video veya ses dosyanı seçerek dublaj hazırlığına başla.",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Button(
+                            onClick = { mediaPicker.launch(arrayOf("video/*", "audio/*")) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text(if (selectedMedia == null) "Video / ses dosyası seç" else "Başka medya seç") }
+
+                        selectedMedia?.let { media ->
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text("Seçilen dosya", style = MaterialTheme.typography.titleMedium)
+                                Text(media.name, style = MaterialTheme.typography.bodyMedium)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(media.type)
+                                    Text(media.duration)
+                                }
+                                Text(
+                                    "Dosya NOVA tarafından seçildi. Türkçe konuşma tanıma ve ses üretme aşamaları henüz entegre ediliyor.",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = { message = "Medya içe aktarma tamam. Sıradaki geliştirme: ses parçasını çıkarma, konuşmayı zaman damgalarıyla yazıya dökme ve Türkçe dublaj üretme." },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("Dublaj işlemine hazırlan") }
+                            TextButtonCompat(
+                                onClick = {
+                                    selectedUri = null
+                                    selectedMedia = null
+                                }
+                            )
+                        }
+                        Text(
+                            "NOVA • Ücretsiz ve açık kaynak odaklı",
+                            modifier = Modifier.padding(top = 12.dp),
+                            style = MaterialTheme.typography.bodySmall
                         )
                     }
                 }
@@ -214,6 +312,11 @@ private fun NovaHome(onCheckUpdates: ((String) -> Unit) -> Unit) {
             }
         }
     }
+}
+
+@Composable
+private fun TextButtonCompat(onClick: () -> Unit) {
+    androidx.compose.material3.TextButton(onClick = onClick) { Text("Seçimi temizle") }
 }
 
 @Composable
