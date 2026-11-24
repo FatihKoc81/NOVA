@@ -3,6 +3,8 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+val novaVersionCode = providers.gradleProperty("NOVA_VERSION_CODE").orNull?.toIntOrNull() ?: 2
+val novaVersionName = providers.gradleProperty("NOVA_VERSION_NAME").orNull ?: "0.2.0"
 android {
     namespace = "com.nova.translator"
     compileSdk = 35
@@ -10,16 +12,34 @@ android {
         applicationId = "com.nova.translator"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = novaVersionCode
+        versionName = novaVersionName
+    }
+    signingConfigs {
+        create("release") {
+            val keystorePath = System.getenv("NOVA_KEYSTORE_PATH")
+            val storePass = System.getenv("NOVA_KEYSTORE_PASSWORD")
+            val aliasValue = System.getenv("NOVA_KEY_ALIAS")
+            val keyPass = System.getenv("NOVA_KEY_PASSWORD")
+            if (!keystorePath.isNullOrBlank() && !storePass.isNullOrBlank() && !aliasValue.isNullOrBlank() && !keyPass.isNullOrBlank()) {
+                storeFile = file(keystorePath)
+                storePassword = storePass
+                keyAlias = aliasValue
+                keyPassword = keyPass
+            }
+        }
+    }
+    buildTypes {
+        getByName("release") {
+            signingConfig = signingConfigs.getByName("release")
+            isMinifyEnabled = false
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
-    }
+    kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
 }
 dependencies {
