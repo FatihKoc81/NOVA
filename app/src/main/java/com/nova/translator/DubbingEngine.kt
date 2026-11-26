@@ -51,7 +51,11 @@ object DubbingEngine {
 
     private fun copyOrExtractAudio(context: Context, uri: Uri): File {
         val mime = context.contentResolver.getType(uri).orEmpty()
-        val file = File(context.cacheDir, "nova_input_${UUID.randomUUID()}.m4a")
+        val originalName = context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+            if (it.moveToFirst()) it.getString(0).orEmpty() else ""
+        }.orEmpty()
+        val extension = originalName.substringAfterLast('.', "m4a").lowercase().takeIf { it.matches(Regex("[a-z0-9]{2,5}")) } ?: "m4a"
+        val file = File(context.cacheDir, "nova_input_${UUID.randomUUID()}.${if (mime.startsWith("video/")) "m4a" else extension}")
         if (mime.startsWith("video/")) {
             extractAudio(context, uri, file)
         } else {
@@ -145,24 +149,29 @@ object DubbingEngine {
     }
 
     private fun synthesize(text: String, key: String): ByteArray {
-        val payload = JSONObject().put("model", "gpt-4o-mini-tts")
-            .put("voice", "alloy").put("input", text)
-            .put("instructions", "Speak Turkish naturally, clearly and with a professional dubbing delivery.")
-            .put("response_format", "mp3")
-        val c = (URL("https://api.openai.com/v1/audio/speech").openConnection() as HttpURLConnection).apply {
-            requestMethod = "POST"; doOutput = true; connectTimeout = 30000; readTimeout = 180000
-            setRequestProperty("Authorization", "Bearer $key")
-            setRequestProperty("Content-Type", "application/json")
-        }
-        try {
-            c.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
-            val code = c.responseCode
-            if (code !in 200..299) {
-                val error = c.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
-                throw IllegalStateException(apiError(error, code))
+        val pieces = text.chunked(3500)
+        val output = java.io.ByteArrayOutputStream()
+        for (piece in pieces) {
+            val payload = JSONObject().put("model", "gpt-4o-mini-tts")
+                .put("voice", "alloy").put("input", piece)
+                .put("instructions", "Speak Turkish naturally, clearly and with a professional dubbing delivery.")
+                .put("response_format", "mp3")
+            val c = (URL("https://api.openai.com/v1/audio/speech").openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"; doOutput = true; connectTimeout = 30000; readTimeout = 180000
+                setRequestProperty("Authorization", "Bearer $key")
+                setRequestProperty("Content-Type", "application/json")
             }
-            return c.inputStream.use { it.readBytes() }
-        } finally { c.disconnect() }
+            try {
+                c.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+                val code = c.responseCode
+                if (code !in 200..299) {
+                    val error = c.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                    throw IllegalStateException(apiError(error, code))
+                }
+                c.inputStream.use { it.copyTo(output) }
+            } finally { c.disconnect() }
+        }
+        return output.toByteArray()
     }
 
     private fun postJson(url: String, key: String, body: String): String {
