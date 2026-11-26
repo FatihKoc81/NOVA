@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="NovaTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#55D9FF</item>
+        <item name="android:statusBarColor">#050A18</item>
+        <item name="android:navigationBarColor">#050A18</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowSplashScreenBackground">@color/nova_splash_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/nova_logo</item>
+        <item name="android:postSplashScreenTheme">@style/NovaTheme</item>
+    </style>
+</resources>
