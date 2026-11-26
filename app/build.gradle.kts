@@ -3,8 +3,8 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
-val novaVersionCode = providers.gradleProperty("NOVA_VERSION_CODE").orNull?.toIntOrNull() ?: 3
-val novaVersionName = providers.gradleProperty("NOVA_VERSION_NAME").orNull ?: "0.2.1"
+val novaVersionCode = providers.gradleProperty("NOVA_VERSION_CODE").orNull?.toIntOrNull() ?: 4
+val novaVersionName = providers.gradleProperty("NOVA_VERSION_NAME").orNull ?: "0.3.0"
 android {
     namespace = "com.nova.translator"
     compileSdk = 35
@@ -22,28 +22,14 @@ android {
             val aliasValue = System.getenv("NOVA_KEY_ALIAS")
             val keyPass = System.getenv("NOVA_KEY_PASSWORD")
             if (!keystorePath.isNullOrBlank() && !storePass.isNullOrBlank() && !aliasValue.isNullOrBlank() && !keyPass.isNullOrBlank()) {
-                storeFile = file(keystorePath)
-                storePassword = storePass
-                keyAlias = aliasValue
-                keyPassword = keyPass
+                storeFile = file(keystorePath); storePassword = storePass; keyAlias = aliasValue; keyPassword = keyPass
             }
         }
     }
-    buildTypes {
-        getByName("release") {
-            signingConfig = signingConfigs.getByName("release")
-            isMinifyEnabled = false
-        }
-    }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
+    buildTypes { getByName("release") { signingConfig = signingConfigs.getByName("release"); isMinifyEnabled = false } }
+    compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures {
-        compose = true
-        buildConfig = true
-    }
+    buildFeatures { compose = true; buildConfig = true }
 }
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
