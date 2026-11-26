@@ -123,8 +123,15 @@ object DubbingEngine {
                 field("model", "whisper-1")
                 field("response_format", "json")
                 out.write("--$boundary\r\n".toByteArray())
-                out.write("Content-Disposition: form-data; name=\"file\"; filename=\"audio.m4a\"\r\n".toByteArray())
-                out.write("Content-Type: audio/mp4\r\n\r\n".toByteArray())
+                out.write("Content-Disposition: form-data; name=\"file\"; filename=\"audio.${file.extension}\"\r\n".toByteArray())
+                val audioMime = when (file.extension.lowercase()) {
+                    "mp3", "mpeg", "mpga" -> "audio/mpeg"
+                    "wav" -> "audio/wav"
+                    "webm" -> "audio/webm"
+                    "mp4", "m4a" -> "audio/mp4"
+                    else -> "application/octet-stream"
+                }
+                out.write("Content-Type: $audioMime\r\n\r\n".toByteArray())
                 file.inputStream().use { it.copyTo(out) }
                 out.write("\r\n--$boundary--\r\n".toByteArray())
             }
