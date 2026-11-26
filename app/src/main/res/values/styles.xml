@@ -8,6 +8,5 @@
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowSplashScreenBackground">@color/nova_splash_background</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/nova_logo</item>
-        <item name="android:postSplashScreenTheme">@style/NovaTheme</item>
     </style>
 </resources>
