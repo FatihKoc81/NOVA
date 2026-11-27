@@ -36,6 +36,6 @@ jobs:
         run: gradle --no-daemon assembleRelease
       - uses: actions/upload-artifact@v4
         with:
-          name: NOVA-0.5.5-Release-APK
+          name: NOVA-0.5.6-Release-APK
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
