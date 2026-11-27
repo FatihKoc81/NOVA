@@ -20,7 +20,7 @@ object SubtitleParser {
 
     fun parse(source: String): SubtitleDocument {
         val normalized = source.removePrefix("\uFEFF").replace("\r\n", "\n").replace('\r', '\n')
-        val blocks = normalized.split(Regex("\n\s*\n"))
+        val blocks = normalized.split(Regex("\\n\\s*\\n"))
         val cues = mutableListOf<SubtitleCue>()
         for (block in blocks) {
             val lines = block.lines().map { it.trim() }.filter { it.isNotEmpty() }
