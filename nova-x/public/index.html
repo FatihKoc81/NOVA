@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#090d18">
+  <meta name="description" content="NOVA X — Yapay zekâ destekli otomatik araştırma ve X paylaşım paneli.">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <title>NOVA X</title>
+</head>
+<body>
+  <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="/"><span class="brand-mark">N</span><span>NOVA <b>X</b><small>RESEARCH ENGINE</small></span></a>
+      <div class="top-actions"><span id="connection" class="pill muted"><i></i> Bağlantı bekleniyor</span><button id="installBtn" class="icon-btn hidden" aria-label="Uygulamayı yükle">＋</button></div>
+    </header>
+
+    <section class="hero">
+      <div class="eyebrow"><span class="pulse"></span> AUTONOMOUS SOCIAL INTELLIGENCE</div>
+      <h1>Gündemi keşfet.<br><em>Senin yerine paylaşsın.</em></h1>
+      <p>NOVA X araştırır, doğrulanabilir kaynakları tarar, özgün Türkçe içerik üretir ve belirlediğin düzende X hesabında yayınlar.</p>
+    </section>
+
+    <section class="login card" id="loginPanel">
+      <div class="section-head"><div><span class="kicker">GÜVENLİ ERİŞİM</span><h2>Yönetici girişi</h2></div><span class="lock">⌑</span></div>
+      <label for="adminPassword">Yönetici şifresi</label>
+      <div class="input-row"><input id="adminPassword" type="password" autocomplete="current-password" placeholder="Sunucu yönetici şifresi"><button id="loginBtn" class="primary">Bağlan <span>→</span></button></div>
+      <p class="hint">Şifre bu cihazda saklanmaz; her istekte güvenli bağlantı üzerinden gönderilir.</p>
+    </section>
+
+    <div id="dashboard" class="hidden">
+      <section class="stats">
+        <article class="stat card"><span>OTOMASYON</span><strong id="autoState">Kapalı</strong><small>3 saatte bir kontrol</small></article>
+        <article class="stat card"><span>GÜNLÜK LİMİT</span><strong id="dailyCount">—</strong><small>Paylaşım adedi</small></article>
+        <article class="stat card"><span>SON PAYLAŞIM</span><strong id="lastTime">—</strong><small id="lastStatus">Henüz paylaşım yok</small></article>
+      </section>
+
+      <section class="grid">
+        <article class="card settings">
+          <div class="section-head"><div><span class="kicker">KONTROL MERKEZİ</span><h2>Araştırma ayarları</h2></div><span class="settings-icon">⚙</span></div>
+          <label for="topics">Araştırılacak konular <small>Virgülle ayır, en fazla 6 konu</small></label>
+          <textarea id="topics" rows="3" placeholder="Yapay zekâ, teknoloji, bilim, dünya gündemi"></textarea>
+          <div class="field-row"><label for="dailyLimit">Günlük paylaşım sınırı</label><select id="dailyLimit"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>8</option><option>10</option><option>12</option></select></div>
+          <div class="toggle-row"><div><b>Otomatik paylaşım</b><small>Her 3 saatte bir araştırma ve yayın</small></div><label class="switch"><input id="autoEnabled" type="checkbox"><span></span></label></div>
+          <button id="saveBtn" class="primary wide">Ayarları kaydet <span>✓</span></button>
+          <p id="saveMessage" class="hint"></p>
+        </article>
+
+        <article class="card publish">
+          <div class="section-head"><div><span class="kicker">CANLI İŞLEM</span><h2>Şimdi araştır</h2></div><span class="live-dot"></span></div>
+          <p>Güncel haber kaynaklarını tara, yapay zekâ ile özgün bir paylaşım hazırla ve X hesabına gönder.</p>
+          <button id="runBtn" class="primary wide">Araştır ve şimdi paylaş <span>↗</span></button>
+          <div id="runMessage" class="result-box">Manuel paylaşım için hazır.</div>
+          <div class="divider"></div>
+          <div class="section-head"><div><span class="kicker">SON İÇERİK</span><h2>Paylaşım önizlemesi</h2></div></div>
+          <div id="lastTweet" class="tweet-preview">Henüz bir paylaşım yapılmadı.</div>
+        </article>
+      </section>
+
+      <section class="card history">
+        <div class="section-head"><div><span class="kicker">KAYITLAR</span><h2>Paylaşım geçmişi</h2></div><button id="refreshBtn" class="secondary">Yenile ↻</button></div>
+        <div id="historyList" class="history-list"><p class="hint">Kayıtlar yükleniyor…</p></div>
+      </section>
+
+      <section class="card checklist">
+        <div class="section-head"><div><span class="kicker">SUNUCU KURULUMU</span><h2>Bağlantı durumu</h2></div></div>
+        <div id="secretList" class="secret-list"></div>
+        <p class="hint">API anahtarları Cloudflare Worker Secrets bölümünde tutulur; tarayıcıya gönderilmez.</p>
+      </section>
+    </div>
+
+    <footer><span>NOVA X <b>•</b> Intelligent publishing</span><span>Otomatik paylaşım yalnızca sen etkinleştirdiğinde başlar.</span></footer>
+  </main>
+  <script src="/app.js" defer></script>
+</body>
+</html>
