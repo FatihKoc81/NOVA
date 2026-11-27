@@ -4,11 +4,13 @@ NOVA X is a Turkish-language PWA dashboard with a Cloudflare Worker that researc
 
 ## Deployment
 
-1. Create a Cloudflare KV namespace and replace the placeholder ID in `wrangler.toml`.
-2. From this directory, run `wrangler deploy`.
-3. Add Worker secrets: `ADMIN_PASSWORD`, `OPENAI_API_KEY`, `X_API_KEY`, `X_API_SECRET`, `X_ACCESS_TOKEN`, `X_ACCESS_TOKEN_SECRET`.
-4. Ensure the X developer app has permission to read/write posts and the user access tokens belong to the account that should publish.
-5. Open the Worker URL, sign in with `ADMIN_PASSWORD`, choose topics and daily limit, save settings, then enable automatic posting.
+1. In Cloudflare Dashboard → Workers & Pages → KV, create a namespace named `NOVA_X_CONFIG`.
+2. Copy its namespace ID into `wrangler.toml`, replacing `REPLACE_WITH_CLOUDFLARE_KV_NAMESPACE_ID`.
+3. In GitHub repository Settings → Secrets and variables → Actions, add `CLOUDFLARE_API_TOKEN` (Worker Scripts: Edit permission) and `CLOUDFLARE_ACCOUNT_ID`.
+4. Add Worker secrets in Cloudflare Dashboard → Workers & Pages → nova-x → Settings → Variables and Secrets: `ADMIN_PASSWORD`, `OPENAI_API_KEY`, `X_API_KEY`, `X_API_SECRET`, `X_ACCESS_TOKEN`, `X_ACCESS_TOKEN_SECRET`.
+5. Ensure the X developer app has permission to write posts and the user access tokens belong to the account that should publish.
+6. Pushes to the `nova-x` branch deploy automatically through GitHub Actions. The first deployment can also be started from Actions → Deploy NOVA X → Run workflow.
+7. Open the Worker URL, sign in with `ADMIN_PASSWORD`, choose topics and daily limit, save settings, then enable automatic posting.
 
 The scheduled trigger runs every three hours. The first deployment starts with automatic posting disabled. Manual posting is available from the dashboard.
 
