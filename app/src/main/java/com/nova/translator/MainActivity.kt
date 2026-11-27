@@ -163,7 +163,10 @@ private fun NovaApp(onCheckUpdates: ((String) -> Unit) -> Unit) {
     var playing by remember { mutableStateOf(false) }
     var settings by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
-    var apiKey by remember { mutableStateOf("") }
+    var apiKey by remember { mutableStateOf(ApiKeyVault.load(context).orEmpty()) }
+    var apiKeySaved by remember { mutableStateOf(apiKey.isNotBlank()) }
+    var apiKeyBusy by remember { mutableStateOf(false) }
+    var apiKeyVisible by remember { mutableStateOf(false) }
     var dubbing by remember { mutableStateOf(false) }
     var dubbingProgress by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
@@ -224,18 +227,63 @@ private fun NovaApp(onCheckUpdates: ((String) -> Unit) -> Unit) {
                         Text("OPENAI API ANAHTARI", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         OutlinedTextField(
                             value = apiKey,
-                            onValueChange = { apiKey = it.trim() },
+                            onValueChange = { apiKey = it.trim(); apiKeySaved = false },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
                             placeholder = { Text("sk-…") },
-                            visualTransformation = PasswordVisualTransformation(),
+                            visualTransformation = if (apiKeyVisible) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),
+                            trailingIcon = {
+                                TextButton(onClick = { apiKeyVisible = !apiKeyVisible }) {
+                                    Text(if (apiKeyVisible) "GİZLE" else "GÖSTER", color = Cyan, fontSize = 10.sp)
+                                }
+                            },
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedTextColor = Color.White, unfocusedTextColor = Color.White,
                                 focusedBorderColor = Cyan, unfocusedBorderColor = Color(0x6655D9FF),
                                 focusedLabelColor = Cyan, cursorColor = Cyan
                             )
                         )
-                        Text("Anahtar yalnızca bu oturumda bellekte tutulur; uygulama kapandığında silinir.", color = Color(0xFF9EABC4), fontSize = 10.sp)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(
+                                onClick = {
+                                    if (!apiKeyBusy) {
+                                        apiKeyBusy = true
+                                        scope.launch {
+                                            message = try {
+                                                ApiKeyVault.validate(apiKey)
+                                                "OpenAI API bağlantısı başarılı. Anahtar geçerli ve API erişimi var."
+                                            } catch (e: Exception) {
+                                                "API bağlantısı başarısız: ${e.localizedMessage ?: "Bilinmeyen hata"}"
+                                            } finally { apiKeyBusy = false }
+                                        }
+                                    }
+                                },
+                                enabled = apiKey.isNotBlank() && !apiKeyBusy,
+                                modifier = Modifier.weight(1f)
+                            ) { Text(if (apiKeyBusy) "KONTROL…" else "API'Yİ TEST ET", color = Cyan, fontSize = 10.sp) }
+                            Button(
+                                onClick = {
+                                    try {
+                                        ApiKeyVault.save(context, apiKey)
+                                        apiKeySaved = true
+                                        message = "API anahtarı bu cihazda Android Keystore ile şifrelenerek kaydedildi."
+                                    } catch (e: Exception) {
+                                        message = "Anahtar kaydedilemedi: ${e.localizedMessage ?: "Depolama hatası"}"
+                                    }
+                                },
+                                enabled = apiKey.isNotBlank() && !apiKeyBusy,
+                                modifier = Modifier.weight(1f)
+                            ) { Text("KAYDET", fontSize = 10.sp) }
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text(if (apiKeySaved) "✓ Bu cihazda güvenli kayıtlı" else "Henüz kaydedilmedi", color = if (apiKeySaved) Color(0xFF65D6A6) else Color(0xFFFFC46B), fontSize = 10.sp)
+                            TextButton(onClick = {
+                                ApiKeyVault.delete(context)
+                                apiKey = ""; apiKeySaved = false; apiKeyVisible = false
+                                message = "Kayıtlı API anahtarı cihazdan silindi."
+                            }, enabled = apiKeySaved) { Text("ANAHTARI SİL", color = Color(0xFFFF8A8A), fontSize = 10.sp) }
+                        }
+
 
                         media?.let { m ->
                             Spacer(Modifier.height(14.dp)); HorizontalDivider(color = Color(0x334D9DBB)); Spacer(Modifier.height(12.dp))
