@@ -3,8 +3,8 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
-val novaVersionCode = providers.gradleProperty("NOVA_VERSION_CODE").orNull?.toIntOrNull() ?: 8
-val novaVersionName = providers.gradleProperty("NOVA_VERSION_NAME").orNull ?: "0.5.2"
+val novaVersionCode = providers.gradleProperty("NOVA_VERSION_CODE").orNull?.toIntOrNull() ?: 9
+val novaVersionName = providers.gradleProperty("NOVA_VERSION_NAME").orNull ?: "0.5.3"
 android {
     namespace = "com.nova.translator"
     compileSdk = 35
@@ -17,21 +17,18 @@ android {
     }
     signingConfigs {
         create("release") {
-            val keystorePath = System.getenv("NOVA_KEYSTORE_PATH")
+            val keystorePath = System.getenv("NOVA_KEYSTORE_PATH") ?: "keystore/nova-release.jks"
             val storePass = System.getenv("NOVA_KEYSTORE_PASSWORD")
-            val aliasValue = System.getenv("NOVA_KEY_ALIAS")
-            val keyPass = System.getenv("NOVA_KEY_PASSWORD")
-            if (!keystorePath.isNullOrBlank() && !storePass.isNullOrBlank() && !aliasValue.isNullOrBlank() && !keyPass.isNullOrBlank()) {
-                storeFile = file(keystorePath); storePassword = storePass; keyAlias = aliasValue; keyPassword = keyPass
-            }
+                ?: error("NOVA_KEYSTORE_PASSWORD GitHub secret is required")
+            val aliasValue = "nova-release"
+            val keyPass = storePass
+            storeFile = file(keystorePath)
+            storePassword = storePass
+            keyAlias = aliasValue
+            keyPassword = keyPass
         }
     }
     buildTypes {
-        getByName("debug") {
-            // Install the preview beside the existing NOVA instead of replacing it.
-            applicationIdSuffix = ".preview"
-            versionNameSuffix = "-preview"
-        }
         getByName("release") {
             signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
