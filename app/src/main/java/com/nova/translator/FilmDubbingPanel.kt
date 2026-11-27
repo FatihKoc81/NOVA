@@ -1,6 +1,13 @@
 package com.nova.translator
 
 import android.content.Intent
+import android.content.ContentValues
+import android.media.AudioAttributes
+import android.os.Build
+import android.os.Bundle
+import android.speech.tts.TextToSpeech
+import android.provider.MediaStore
+import android.os.Environment
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -20,6 +27,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.tasks.await
+import com.google.mlkit.nl.translate.Translation
+import com.google.mlkit.nl.translate.TranslatorOptions
+import com.google.mlkit.nl.translate.TranslateLanguage
+import com.google.mlkit.common.model.DownloadConditions
+import java.util.Locale
 import java.net.HttpURLConnection
 import java.net.URI
 
@@ -31,6 +44,18 @@ fun FilmDubbingPanel() {
     var checking by remember { mutableStateOf(false) }
     var subtitleInfo by remember { mutableStateOf<SubtitleDocument?>(null) }
     var subtitleName by remember { mutableStateOf("") }
+    var translatedDocument by remember { mutableStateOf<SubtitleDocument?>(null) }
+    var translating by remember { mutableStateOf(false) }
+    var translatingProgress by remember { mutableStateOf("") }
+    var tts by remember { mutableStateOf<TextToSpeech?>(null) }
+    var ttsReady by remember { mutableStateOf(false) }
+    DisposableEffect(Unit) {
+        val engine = TextToSpeech(context) { status ->
+            ttsReady = status == TextToSpeech.SUCCESS && (tts?.setLanguage(Locale("tr", "TR")) ?: TextToSpeech.LANG_MISSING_DATA) >= TextToSpeech.LANG_AVAILABLE
+        }
+        tts = engine
+        onDispose { runCatching { engine.stop(); engine.shutdown() }; tts = null }
+    }
     var playbackSnapshot by remember { mutableStateOf<ExternalPlaybackSnapshot?>(null) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -51,6 +76,7 @@ fun FilmDubbingPanel() {
             }
             parsed.onSuccess { doc ->
                 subtitleInfo = doc
+                translatedDocument = null
                 subtitleName = picked.lastPathSegment?.substringAfterLast('/') ?: "Altyazı"
                 status = "${doc.cues.size} zaman kodlu konuşma satırı bulundu. Film süresi: ${formatSubtitleTime(doc.durationMs)}. Seslendirme henüz yapılmadı."
             }.onFailure { status = it.localizedMessage ?: "Altyazı okunamadı." }
@@ -98,6 +124,87 @@ fun FilmDubbingPanel() {
         }
         subtitleInfo?.let { doc ->
             Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = {
+                        if (!translating) scope.launch {
+                            translating = true
+                            translatingProgress = "Türkçe çeviri modeli hazırlanıyor…"
+                            val translator = Translation.getClient(
+                                TranslatorOptions.Builder()
+                                    .setSourceLanguage(TranslateLanguage.ENGLISH)
+                                    .setTargetLanguage(TranslateLanguage.TURKISH)
+                                    .build()
+                            )
+                            try {
+                                translator.downloadModelIfNeeded(DownloadConditions.Builder().requireWifi().build()).await()
+                                val converted = mutableListOf<SubtitleCue>()
+                                doc.cues.forEachIndexed { index, cue ->
+                                    translatingProgress = "Çevriliyor: ${index + 1}/${doc.cues.size}"
+                                    val translated = translator.translate(cue.text).await()
+                                    converted += cue.copy(text = translated)
+                                }
+                                translatedDocument = SubtitleDocument(converted, "SRT")
+                                status = "${converted.size} altyazı satırı cihaz üzerinde Türkçeye çevrildi."
+                            } catch (e: Exception) {
+                                status = "Ücretsiz çeviri başarısız: ${e.localizedMessage ?: "Model indirilemedi"}"
+                            } finally {
+                                translator.close()
+                                translating = false
+                                translatingProgress = ""
+                            }
+                        }
+                    },
+                    enabled = !translating,
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF17658A))
+                ) { Text(if (translating) "ÇEVRİLİYOR…" else "ÜCRETSİZ TÜRKÇEYE ÇEVİR", fontSize = 10.sp) }
+                OutlinedButton(
+                    onClick = {
+                        val translated = translatedDocument ?: return@OutlinedButton
+                        val text = translated.cues.joinToString("\n\n") { cue ->
+                            "${cue.index}\n${subtitleTimestamp(cue.startMs)} --> ${subtitleTimestamp(cue.endMs)}\n${cue.text}"
+                        }
+                        runCatching {
+                            val values = ContentValues().apply {
+                                put(MediaStore.MediaColumns.DISPLAY_NAME, "NOVA_Turkce_Altyazi.srt")
+                                put(MediaStore.MediaColumns.MIME_TYPE, "application/x-subrip")
+                                if (Build.VERSION.SDK_INT >= 29) put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/NOVA")
+                            }
+                            val outUri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                                ?: error("Dosya oluşturulamadı.")
+                            context.contentResolver.openOutputStream(outUri)?.bufferedWriter(Charsets.UTF_8)?.use { it.write(text) }
+                                ?: error("Dosya yazılamadı.")
+                            status = "Türkçe altyazı Downloads/NOVA klasörüne kaydedildi."
+                        }.onFailure { status = it.localizedMessage ?: "Altyazı kaydedilemedi." }
+                    },
+                    enabled = translatedDocument != null,
+                    modifier = Modifier.weight(1f)
+                ) { Text("SRT KAYDET", color = Color(0xFF55D9FF), fontSize = 10.sp) }
+            }
+            translatedDocument?.let { translated ->
+                Spacer(Modifier.height(8.dp))
+                Text("TÜRKÇE SESLENDİRME ÖNİZLEMESİ", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("${translated.cues.size} çevrilmiş satır hazır. Bu işlem cihazın kurulu Türkçe TTS sesini kullanır; ayrı MP3/video üretmez.",
+                    color = Color(0xFF8F9DB6), fontSize = 10.sp)
+                OutlinedButton(
+                    onClick = {
+                        val allText = translated.cues.joinToString(" ") { it.text }
+                        val chunks = allText.chunked(2500)
+                        tts?.stop()
+                        chunks.forEachIndexed { index, part ->
+                            tts?.speak(part, if (index == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, Bundle(), "nova_tr_$index")
+                        }
+                        status = if (ttsReady) "Türkçe seslendirme cihazdan başlatıldı." else "Cihazda Türkçe TTS sesi yüklü olmayabilir."
+                    },
+                    enabled = translatedDocument != null,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("▶  TÜRKÇE SESLENDİRMEYİ DİNLE", color = Color(0xFF55D9FF)) }
+            }
+            if (translating) Text(translatingProgress, color = Color(0xFF55D9FF), fontSize = 10.sp)
+        }
+        subtitleInfo?.let { doc ->
+            Spacer(Modifier.height(8.dp))
             Text("ALTYAZI: $subtitleName", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             Text("${doc.cues.size} satır • ${doc.format} • ${formatSubtitleTime(doc.durationMs)}", color = Color(0xFF55D9FF), fontSize = 11.sp)
             doc.cues.take(3).forEach { cue ->
@@ -114,7 +221,7 @@ fun FilmDubbingPanel() {
     }
 }
 
-private fun formatSubtitleTime(ms: Long): String {
+private fun subtitleTimestamp(ms: Long): String {\n    val safe = ms.coerceAtLeast(0L)\n    val h = safe / 3_600_000\n    val m = (safe % 3_600_000) / 60_000\n    val s = (safe % 60_000) / 1000\n    val milli = safe % 1000\n    return String.format("%02d:%02d:%02d,%03d", h, m, s, milli)\n}\n\nprivate fun formatSubtitleTime(ms: Long): String {
     val seconds = ms.coerceAtLeast(0L) / 1000
     return String.format("%02d:%02d:%02d", seconds / 3600, (seconds % 3600) / 60, seconds % 60)
 }
