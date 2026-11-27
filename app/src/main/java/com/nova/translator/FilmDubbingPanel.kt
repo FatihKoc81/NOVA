@@ -1,7 +1,6 @@
 package com.nova.translator
 
 import android.content.ContentValues
-import android.media.AudioAttributes
 import android.os.Build
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
@@ -34,7 +33,7 @@ import java.util.Locale
 @Composable
 fun FilmDubbingPanel() {
     val context = LocalContext.current
-    var status by remember { mutableStateOf("Film veya bölüm bağlantısını buraya yapıştır.") }
+    var status by remember { mutableStateOf("Zaman kodlu SRT/VTT altyazını seçerek başla.") }
     var subtitleInfo by remember { mutableStateOf<SubtitleDocument?>(null) }
     var subtitleName by remember { mutableStateOf("") }
     var translatedDocument by remember { mutableStateOf<SubtitleDocument?>(null) }
@@ -80,7 +79,7 @@ fun FilmDubbingPanel() {
         .border(1.dp, Color(0x6655D9FF), RoundedCornerShape(16.dp)).padding(9.dp)) {
         Text("NOVA FİLM DUBLAJI", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(5.dp))
-        Text("Film bağlantısını ekle veya zaman kodlu altyazını içe aktar.", color = Color(0xFFB6C4DE), fontSize = 12.sp)
+        Text("Altyazıyı Türkçeye çevir, zamanlı WAV ses izi üret.", color = Color(0xFFB6C4DE), fontSize = 10.sp)
         Spacer(Modifier.height(5.dp))
         OutlinedButton(
             onClick = { subtitlePicker.launch(arrayOf("text/*", "application/x-subrip", "application/octet-stream")) },
