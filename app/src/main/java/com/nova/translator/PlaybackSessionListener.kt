@@ -61,11 +61,11 @@ class PlaybackSessionListener : NotificationListenerService() {
     private fun snapshot(controller: MediaController): ExternalPlaybackSnapshot? {
         val state = controller.playbackState ?: return null
         if (state.state == PlaybackState.STATE_NONE || state.state == PlaybackState.STATE_STOPPED) return null
-        val metadata = controller.metadata ?: MediaMetadata.EMPTY
-        val title = metadata.getString(MediaMetadata.METADATA_KEY_TITLE)
-            ?: metadata.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE)
+        val metadata = controller.metadata
+        val title = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)
+            ?: metadata?.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE)
             ?: controller.packageName
-        val duration = metadata.getLong(MediaMetadata.METADATA_KEY_DURATION).coerceAtLeast(0L)
+        val duration = (metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L).coerceAtLeast(0L)
         val now = SystemClock.elapsedRealtime()
         val estimated = if (state.state == PlaybackState.STATE_PLAYING) {
             state.position + ((now - state.lastPositionUpdateTime).coerceAtLeast(0L) * state.playbackSpeed).toLong()
