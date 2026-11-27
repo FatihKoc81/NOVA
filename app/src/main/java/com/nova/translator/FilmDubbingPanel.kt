@@ -89,22 +89,22 @@ fun FilmDubbingPanel() {
     }
 
     Column(Modifier.fillMaxWidth().background(Color(0xCC111D34), RoundedCornerShape(20.dp))
-        .border(1.dp, Color(0x6655D9FF), RoundedCornerShape(20.dp)).padding(16.dp)) {
-        Text("NOVA FİLM DUBLAJI", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        .border(1.dp, Color(0x6655D9FF), RoundedCornerShape(16.dp)).padding(9.dp)) {
+        Text("NOVA FİLM DUBLAJI", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(5.dp))
         Text("Film bağlantısını ekle veya zaman kodlu altyazını içe aktar.", color = Color(0xFFB6C4DE), fontSize = 12.sp)
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(5.dp))
         OutlinedTextField(value = filmUrl, onValueChange = { filmUrl = it },
             modifier = Modifier.fillMaxWidth(), placeholder = { Text("Film bağlantısını yapıştır") }, singleLine = true,
             colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White,
                 focusedBorderColor = Color(0xFF55D9FF), unfocusedBorderColor = Color(0x6655D9FF), cursorColor = Color(0xFF55D9FF)))
-        Spacer(Modifier.height(9.dp))
+        Spacer(Modifier.height(4.dp))
         Button(onClick = {
             if (!checking) {
                 checking = true; status = "Bağlantı kontrol ediliyor…"
                 scope.launch { status = inspectFilmLink(filmUrl); checking = false }
             }
-        }, enabled = !checking && filmUrl.isNotBlank(), modifier = Modifier.fillMaxWidth().height(46.dp),
+        }, enabled = !checking && filmUrl.isNotBlank(), modifier = Modifier.fillMaxWidth().height(38.dp),
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF17658A))) {
             Text(if (checking) "KONTROL EDİLİYOR…" else "FİLM BAĞLANTISINI KONTROL ET", fontWeight = FontWeight.Bold)
         }
@@ -221,7 +221,7 @@ fun FilmDubbingPanel() {
         Spacer(Modifier.height(9.dp))
         Text(status, color = Color(0xFFB6C4DE), fontSize = 11.sp)
         Spacer(Modifier.height(6.dp))
-        Text("Netflix/HBO bağlantısı tek başına film sesini veya altyazısını NOVA'ya vermez. DRM koruması aşılmaz. Bu sürüm altyazı zaman çizelgesini okuyabilir; çeviri, karakter sesleri, dış oynatıcı takibi ve TV ses karışımı henüz tamamlanmadı.",
+        Text("Bağlantı kontrolü film sesini veya altyazısını NOVA'ya vermez. DRM koruması aşılmaz. Bu sürüm altyazı zaman çizelgesini okuyabilir; çeviri, karakter sesleri, dış oynatıcı takibi ve TV ses karışımı henüz tamamlanmadı.",
             color = Color(0xFF8F9DB6), fontSize = 10.sp)
     }
 }
