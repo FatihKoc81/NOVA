@@ -41,7 +41,7 @@ object TimedVoiceTrack {
                 val file = File(workDir, "cue-$index.wav")
                 synthesize(engine, cue.text, file)
                 clips += readClip(file, cue.startMs)
-                onProgress(index + 1, document.cues.size)
+                withContext(Dispatchers.Main) { onProgress(index + 1, document.cues.size) }
             }
             val first = clips.first()
             require(clips.all { it.sampleRate == first.sampleRate && it.channels == first.channels && it.bitsPerSample == 16 }) {
