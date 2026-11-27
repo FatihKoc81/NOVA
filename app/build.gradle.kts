@@ -3,8 +3,8 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
-val novaVersionCode = providers.gradleProperty("NOVA_VERSION_CODE").orNull?.toIntOrNull() ?: 9
-val novaVersionName = providers.gradleProperty("NOVA_VERSION_NAME").orNull ?: "0.5.3"
+val novaVersionCode = providers.gradleProperty("NOVA_VERSION_CODE").orNull?.toIntOrNull() ?: 10
+val novaVersionName = providers.gradleProperty("NOVA_VERSION_NAME").orNull ?: "0.5.4"
 android {
     namespace = "com.nova.translator"
     compileSdk = 35
