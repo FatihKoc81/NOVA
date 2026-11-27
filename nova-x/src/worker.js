@@ -144,9 +144,19 @@ async function runResearchAndPost(env, reason = "manual") {
   const limit = Math.max(1, Math.min(12, Number(config.dailyLimit) || 4));
   if (count >= limit) return { skipped: true, reason: "Günlük paylaşım sınırına ulaşıldı." };
   const news = await collectNews(config.topics || DEFAULT_CONFIG.topics);
-  const tweet = await draftTweet(news, env);
+  const freshNews = [];
+  for (const item of news) {
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(item.title.toLocaleLowerCase("tr-TR")));
+    const fingerprint = [...new Uint8Array(digest)].map(x => x.toString(16).padStart(2, "0")).join("");
+    if (!await env.CONFIG.get("seen:" + fingerprint)) freshNews.push({ ...item, fingerprint });
+  }
+  if (!freshNews.length) throw new Error("Yeni haber bulunamadı; aynı başlık tekrar paylaşılmadı.");
+  const tweet = await draftTweet(freshNews, env);
   const posted = await postToX(tweet, env);
   const id = posted.data?.id || crypto.randomUUID();
+  await Promise.all(freshNews.slice(0, 5).map(item =>
+    env.CONFIG.put("seen:" + item.fingerprint, "1", { expirationTtl: 60 * 60 * 24 * 3 })
+  ));
   await env.CONFIG.put(countKey, String(count + 1), { expirationTtl: 60 * 60 * 24 * 3 });
   await env.CONFIG.put("last_post", JSON.stringify({ id, tweet, createdAt: new Date().toISOString(), sources: news.slice(0, 5) }));
   await env.CONFIG.put("history:" + Date.now(), JSON.stringify({ id, tweet, createdAt: new Date().toISOString(), reason }));
