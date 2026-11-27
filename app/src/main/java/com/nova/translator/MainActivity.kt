@@ -295,6 +295,9 @@ private fun NovaApp(onCheckUpdates: ((String) -> Unit) -> Unit) {
                         }
                     }
                     Spacer(Modifier.height(18.dp))
+                    Spacer(Modifier.height(18.dp))
+                    FilmDubbingPanel()
+                    Spacer(Modifier.height(18.dp))
                     Text("NOVA ARAÇLARI", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp,
                         modifier = Modifier.align(Alignment.Start))
                     Spacer(Modifier.height(10.dp))
