@@ -26,7 +26,7 @@ jobs:
         run: gradle --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: NOVA-0.5.1-Subtitle-Timeline-APK
+          name: NOVA-0.5.2-Preview-Side-by-Side-APK
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
       - name: Publish installable APK
