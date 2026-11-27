@@ -28,9 +28,16 @@ data class SyncDecision(
 
 class DubbingTimelineSynchronizer(
     private val cues: List<DubbingCue>,
-    private val seekToleranceMs: Long = 450L
+    private val seekToleranceMs: Long = 1200L
 ) {
     private var wasPlaying = false
+
+    init {
+        require(seekToleranceMs >= 0L) { "seekToleranceMs must not be negative" }
+        require(cues.zipWithNext().all { (a, b) -> a.startMs <= b.startMs }) {
+            "Dubbing cues must be sorted by startMs"
+        }
+    }
     private var lastMediaPositionMs: Long? = null
     private var currentAudioFile: String? = null
 
@@ -39,9 +46,8 @@ class DubbingTimelineSynchronizer(
     fun update(mediaPositionMs: Long, isPlaying: Boolean): SyncDecision {
         val safePosition = mediaPositionMs.coerceAtLeast(0L)
         val previous = lastMediaPositionMs
-        val jumped = previous != null && kotlin.math.abs(safePosition - previous) > 1200L
+        val jumped = previous != null && kotlin.math.abs(safePosition - previous) > seekToleranceMs
         val resumed = isPlaying && !wasPlaying
-        val paused = !isPlaying
         val cue = findCue(safePosition)
         val changedCue = cue?.audioFile != currentAudioFile
         val offset = cue?.let { (safePosition - it.startMs).coerceAtLeast(0L) } ?: 0L
