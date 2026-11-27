@@ -311,7 +311,9 @@ private fun NovaApp(onCheckUpdates: ((String) -> Unit) -> Unit) {
                                 Modifier.fillMaxWidth()
                             ) {
                                 if (apiKey.isBlank()) {
-                                    message = "Önce OpenAI API anahtarınızı girin. Anahtarınızı NOVA dışında kimseyle paylaşmayın."
+                                    message = "Önce OpenAI API anahtarınızı girin."
+                                } else if (!apiKeySaved) {
+                                    message = "Dublajdan önce API anahtarını KAYDET düğmesiyle güvenli biçimde kaydedin."
                                 } else if (!dubbing) {
                                     val selected = uri
                                     if (selected != null) {
