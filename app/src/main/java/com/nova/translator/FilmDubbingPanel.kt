@@ -47,6 +47,8 @@ fun FilmDubbingPanel() {
     var translatedDocument by remember { mutableStateOf<SubtitleDocument?>(null) }
     var translating by remember { mutableStateOf(false) }
     var translatingProgress by remember { mutableStateOf("") }
+    var exportingAudio by remember { mutableStateOf(false) }
+    var audioProgress by remember { mutableStateOf("") }
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
     var ttsReady by remember { mutableStateOf(false) }
     DisposableEffect(Unit) {
@@ -189,9 +191,31 @@ fun FilmDubbingPanel() {
             }
             translatedDocument?.let { translated ->
                 Spacer(Modifier.height(8.dp))
-                Text("TÜRKÇE SESLENDİRME ÖNİZLEMESİ", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Text("${translated.cues.size} çevrilmiş satır hazır. Bu işlem cihazın kurulu Türkçe TTS sesini kullanır; ayrı MP3/video üretmez.",
+                Text("TÜRKÇE SESLENDİRME", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("${translated.cues.size} çevrilmiş satır hazır. Zaman kodlarına göre ayrı WAV ses izi oluşturabilirsin.",
                     color = Color(0xFF8F9DB6), fontSize = 10.sp)
+                Button(
+                    onClick = {
+                        if (!exportingAudio) scope.launch {
+                            exportingAudio = true
+                            audioProgress = "Zamanlı Türkçe ses hazırlanıyor…"
+                            try {
+                                status = TimedVoiceTrack.export(context, tts ?: error("Türkçe TTS hazır değil."), translated) { done, total ->
+                                    audioProgress = "Ses oluşturuluyor: $done/$total"
+                                }
+                            } catch (e: Exception) {
+                                status = "Ses dosyası üretilemedi: ${e.localizedMessage ?: "TTS hatası"}"
+                            } finally {
+                                exportingAudio = false
+                                audioProgress = ""
+                            }
+                        }
+                    },
+                    enabled = !exportingAudio && ttsReady,
+                    modifier = Modifier.fillMaxWidth().height(40.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF17658A))
+                ) { Text(if (exportingAudio) "SES DOSYASI OLUŞTURULUYOR…" else "ZAMANLI TÜRKÇE SES DOSYASI OLUŞTUR (WAV)", fontSize = 10.sp) }
+                if (exportingAudio) Text(audioProgress, color = Color(0xFF55D9FF), fontSize = 10.sp)
                 OutlinedButton(
                     onClick = {
                         val allText = translated.cues.joinToString(" ") { it.text }
