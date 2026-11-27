@@ -80,7 +80,9 @@ async function collectNews(topics) {
   const all = [];
   for (const topic of topics.slice(0, 6)) {
     const url = "https://news.google.com/rss/search?q=" + encodeURIComponent(topic) + "&hl=tr&gl=TR&ceid=TR:tr";
-    const response = await fetch(url, { headers: { "user-agent": "NOVA-X/1.0 research-bot" } });
+    let response;
+    try { response = await fetch(url, { headers: { "user-agent": "NOVA-X/1.0 research-bot" } }); }
+    catch { continue; }
     if (!response.ok) continue;
     const xml = await response.text();
     const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)].slice(0, 5);
@@ -127,7 +129,8 @@ async function draftTweet(items, env) {
   if (!response.ok) throw new Error("OpenAI hatası (" + response.status + "): " + JSON.stringify(data).slice(0, 400));
   const tweet = data.choices?.[0]?.message?.content?.trim();
   if (!tweet) throw new Error("Yapay zekâ boş paylaşım üretti.");
-  return tweet.slice(0, 275);
+  if (tweet.length > 280) throw new Error("Üretilen paylaşım 280 karakter sınırını aştı; otomatik gönderilmedi.");
+  return tweet;
 }
 
 async function runResearchAndPost(env, reason = "manual") {
@@ -171,6 +174,10 @@ export default {
       if (!env.CONFIG) return json({ error: "Cloudflare KV bağlantısı yapılmamış." }, 503);
       const body = await request.json().catch(() => ({}));
       const topics = Array.isArray(body.topics) ? body.topics.map(x => String(x).trim()).filter(Boolean).slice(0, 6) : DEFAULT_CONFIG.topics;
+      if (body.autoEnabled) {
+        const missing = missingSecrets(env);
+        if (missing.length) return json({ error: "Otomatik paylaşımı açmak için önce sunucu sırlarını tamamla: " + missing.join(", ") }, 400);
+      }
       const config = {
         topics: topics.length ? topics : DEFAULT_CONFIG.topics,
         autoEnabled: Boolean(body.autoEnabled),
