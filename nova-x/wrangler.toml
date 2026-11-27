@@ -1,6 +1,7 @@
 name = "nova-x"
 main = "src/worker.js"
 compatibility_date = "2026-11-27"
+account_id = "12137531df7b6194324206190b457d22"
 
 [assets]
 directory = "./public"
