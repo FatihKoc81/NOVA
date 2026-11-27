@@ -3,8 +3,8 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
-val novaVersionCode = providers.gradleProperty("NOVA_VERSION_CODE").orNull?.toIntOrNull() ?: 5
-val novaVersionName = providers.gradleProperty("NOVA_VERSION_NAME").orNull ?: "0.4.0"
+val novaVersionCode = providers.gradleProperty("NOVA_VERSION_CODE").orNull?.toIntOrNull() ?: 11
+val novaVersionName = providers.gradleProperty("NOVA_VERSION_NAME").orNull ?: "0.5.5"
 android {
     namespace = "com.nova.translator"
     compileSdk = 35
@@ -17,16 +17,23 @@ android {
     }
     signingConfigs {
         create("release") {
-            val keystorePath = System.getenv("NOVA_KEYSTORE_PATH")
+            val keystorePath = System.getenv("NOVA_KEYSTORE_PATH") ?: "keystore/nova-release.jks"
             val storePass = System.getenv("NOVA_KEYSTORE_PASSWORD")
-            val aliasValue = System.getenv("NOVA_KEY_ALIAS")
-            val keyPass = System.getenv("NOVA_KEY_PASSWORD")
-            if (!keystorePath.isNullOrBlank() && !storePass.isNullOrBlank() && !aliasValue.isNullOrBlank() && !keyPass.isNullOrBlank()) {
-                storeFile = file(keystorePath); storePassword = storePass; keyAlias = aliasValue; keyPassword = keyPass
-            }
+                ?: error("NOVA_KEYSTORE_PASSWORD GitHub secret is required")
+            val aliasValue = "nova-release"
+            val keyPass = storePass
+            storeFile = file(keystorePath)
+            storePassword = storePass
+            keyAlias = aliasValue
+            keyPassword = keyPass
         }
     }
-    buildTypes { getByName("release") { signingConfig = signingConfigs.getByName("release"); isMinifyEnabled = false } }
+    buildTypes {
+        getByName("release") {
+            signingConfig = signingConfigs.getByName("release")
+            isMinifyEnabled = false
+        }
+    }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true; buildConfig = true }
@@ -38,5 +45,7 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
+    implementation("com.google.mlkit:translate:17.0.3")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }

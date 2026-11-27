@@ -163,9 +163,6 @@ private fun NovaApp(onCheckUpdates: ((String) -> Unit) -> Unit) {
     var playing by remember { mutableStateOf(false) }
     var settings by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
-    var apiKey by remember { mutableStateOf("") }
-    var dubbing by remember { mutableStateOf(false) }
-    var dubbingProgress by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     DisposableEffect(Unit) { onDispose { runCatching { player?.release() } } }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { picked ->
@@ -221,22 +218,6 @@ private fun NovaApp(onCheckUpdates: ((String) -> Unit) -> Unit) {
                             picker.launch(arrayOf("video/*", "audio/*"))
                         }
                         Spacer(Modifier.height(14.dp))
-                        Text("OPENAI API ANAHTARI", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        OutlinedTextField(
-                            value = apiKey,
-                            onValueChange = { apiKey = it.trim() },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            placeholder = { Text("sk-…") },
-                            visualTransformation = PasswordVisualTransformation(),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = Color.White, unfocusedTextColor = Color.White,
-                                focusedBorderColor = Cyan, unfocusedBorderColor = Color(0x6655D9FF),
-                                focusedLabelColor = Cyan, cursorColor = Cyan
-                            )
-                        )
-                        Text("Anahtar yalnızca bu oturumda bellekte tutulur; uygulama kapandığında silinir.", color = Color(0xFF9EABC4), fontSize = 10.sp)
-
                         media?.let { m ->
                             Spacer(Modifier.height(14.dp)); HorizontalDivider(color = Color(0x334D9DBB)); Spacer(Modifier.height(12.dp))
                             Text(m.kind, color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
@@ -258,42 +239,13 @@ private fun NovaApp(onCheckUpdates: ((String) -> Unit) -> Unit) {
                                 }, modifier = Modifier.weight(1f)) { Text("KALDIR", color = Color.LightGray) }
                             }
                             Spacer(Modifier.height(8.dp))
-                            NeonButton(
-                                if (dubbing) "DUBLAJ HAZIRLANIYOR…" else "✦  TÜRKÇE DUBLAJ OLUŞTUR",
-                                Modifier.fillMaxWidth()
-                            ) {
-                                if (apiKey.isBlank()) {
-                                    message = "Önce OpenAI API anahtarınızı girin. Anahtarınızı NOVA dışında kimseyle paylaşmayın."
-                                } else if (!dubbing) {
-                                    val selected = uri
-                                    if (selected != null) {
-                                        dubbing = true
-                                        dubbingProgress = "İşlem başlatılıyor…"
-                                        scope.launch {
-                                            try {
-                                                val result = DubbingEngine.createTurkishDub(context, selected, apiKey) { stage ->
-                                                    dubbingProgress = stage
-                                                }
-                                                message = result
-                                            } catch (e: Exception) {
-                                                message = e.localizedMessage ?: "Dublaj oluşturulamadı."
-                                            } finally {
-                                                dubbing = false
-                                                dubbingProgress = ""
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            if (dubbing) {
-                                Spacer(Modifier.height(10.dp))
-                                LinearProgressIndicator(Modifier.fillMaxWidth(), color = Cyan)
-                                Text(dubbingProgress, color = Cyan, fontSize = 11.sp)
-                            }
-                            Text("İlk aşama: konuşmayı yazıya çevirir, Türkçeye aktarır ve MP3 dublaj üretir. Videoya senkron ses yerleştirme sonraki aşamada eklenecek.",
+                            Text("Ücretsiz altyazı çevirisi ve Türkçe seslendirme aşağıdaki Film Dublajı bölümünden yapılır. Videodan otomatik konuşma tanıma ve videoya senkron ses yerleştirme henüz hazır değil.",
                                 color = Color(0xFF9EABC4), fontSize = 11.sp)
                         }
                     }
+                    Spacer(Modifier.height(18.dp))
+                    Spacer(Modifier.height(18.dp))
+                    FilmDubbingPanel()
                     Spacer(Modifier.height(18.dp))
                     Text("NOVA ARAÇLARI", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp,
                         modifier = Modifier.align(Alignment.Start))
