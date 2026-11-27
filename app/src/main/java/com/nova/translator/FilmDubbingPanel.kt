@@ -50,8 +50,13 @@ fun FilmDubbingPanel() {
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
     var ttsReady by remember { mutableStateOf(false) }
     DisposableEffect(Unit) {
-        val engine = TextToSpeech(context) { status ->
-            ttsReady = status == TextToSpeech.SUCCESS && (tts?.setLanguage(Locale("tr", "TR")) ?: TextToSpeech.LANG_MISSING_DATA) >= TextToSpeech.LANG_AVAILABLE
+        val engine = TextToSpeech(context) { initStatus ->
+            val languageStatus = if (initStatus == TextToSpeech.SUCCESS) {
+                tts?.setLanguage(Locale("tr", "TR")) ?: TextToSpeech.LANG_MISSING_DATA
+            } else TextToSpeech.LANG_MISSING_DATA
+            ttsReady = initStatus == TextToSpeech.SUCCESS &&
+                languageStatus != TextToSpeech.LANG_MISSING_DATA &&
+                languageStatus != TextToSpeech.LANG_NOT_SUPPORTED
         }
         tts = engine
         onDispose { runCatching { engine.stop(); engine.shutdown() }; tts = null }
@@ -221,7 +226,16 @@ fun FilmDubbingPanel() {
     }
 }
 
-private fun subtitleTimestamp(ms: Long): String {\n    val safe = ms.coerceAtLeast(0L)\n    val h = safe / 3_600_000\n    val m = (safe % 3_600_000) / 60_000\n    val s = (safe % 60_000) / 1000\n    val milli = safe % 1000\n    return String.format("%02d:%02d:%02d,%03d", h, m, s, milli)\n}\n\nprivate fun formatSubtitleTime(ms: Long): String {
+private fun subtitleTimestamp(ms: Long): String {
+    val safe = ms.coerceAtLeast(0L)
+    val h = safe / 3_600_000
+    val m = (safe % 3_600_000) / 60_000
+    val s = (safe % 60_000) / 1000
+    val milli = safe % 1000
+    return String.format("%02d:%02d:%02d,%03d", h, m, s, milli)
+}
+
+private fun formatSubtitleTime(ms: Long): String {
     val seconds = ms.coerceAtLeast(0L) / 1000
     return String.format("%02d:%02d:%02d", seconds / 3600, (seconds % 3600) / 60, seconds % 60)
 }
