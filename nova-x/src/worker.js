@@ -135,7 +135,7 @@ async function runResearchAndPost(env, reason = "manual") {
   if (!config.autoEnabled && reason === "scheduled") return { skipped: true, reason: "Otomatik paylaşım kapalı." };
   const missing = missingSecrets(env);
   if (missing.length) throw new Error("Eksik sunucu ayarları: " + missing.join(", "));
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Istanbul" });
   const countKey = "daily:" + today;
   const count = Number(await env.CONFIG.get(countKey) || 0);
   const limit = Math.max(1, Math.min(12, Number(config.dailyLimit) || 4));
