@@ -22,10 +22,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -175,20 +173,20 @@ private fun NovaApp(onCheckUpdates: ((String) -> Unit) -> Unit) {
     }
     MaterialTheme(colorScheme = darkColorScheme(primary = Cyan, secondary = Violet, background = Night, surface = Color(0xFF101A31))) {
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF142449), Night, Color(0xFF080D1B))))) {
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
+            Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Image(painterResource(R.drawable.nova_logo), "NOVA logosu", Modifier.size(52.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+                        Image(painterResource(R.drawable.nova_logo), "NOVA logosu", Modifier.size(32.dp).clip(CircleShape), contentScale = ContentScale.Crop)
                         Spacer(Modifier.width(10.dp))
                         Column {
-                            Text("NOVA", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 3.sp)
+                            Text("NOVA", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 3.sp)
                             Text("YAPAY ZEKÂ ASİSTANI", color = Cyan, fontSize = 9.sp, letterSpacing = 1.4.sp)
                         }
                     }
                     TextButton(onClick = { settings = !settings }) { Text(if (settings) "ANA SAYFA" else "AYARLAR", color = Color.LightGray) }
                 }
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(6.dp))
                 if (settings) {
                     GlassPanel {
                         Text("NOVA AYARLARI", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
@@ -197,11 +195,6 @@ private fun NovaApp(onCheckUpdates: ((String) -> Unit) -> Unit) {
                         NeonButton("GÜNCELLEMELERİ DENETLE", Modifier.fillMaxWidth()) { onCheckUpdates { message = it } }
                     }
                 } else {
-                    Image(painterResource(R.drawable.nova_logo), "NOVA", Modifier.size(190.dp), contentScale = ContentScale.Fit)
-                    Text("Yapay zekâ ile içeriklerini anla.", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                    Text("Video ve ses dosyalarını içe aktar. NOVA çalışma alanında yönet.",
-                        color = Color(0xFFB6C4DE), fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
-                    Spacer(Modifier.height(22.dp))
                     GlassPanel {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(42.dp).clip(RoundedCornerShape(13.dp)).background(Color(0x223CCFFF)), contentAlignment = Alignment.Center) {
@@ -213,17 +206,17 @@ private fun NovaApp(onCheckUpdates: ((String) -> Unit) -> Unit) {
                                 Text("Video veya ses dosyanı seç", color = Color(0xFF9EABC4), fontSize = 12.sp)
                             }
                         }
-                        Spacer(Modifier.height(15.dp))
+                        Spacer(Modifier.height(7.dp))
                         NeonButton("＋  VİDEO / SES DOSYASI SEÇ", Modifier.fillMaxWidth()) {
                             picker.launch(arrayOf("video/*", "audio/*"))
                         }
-                        Spacer(Modifier.height(14.dp))
+                        Spacer(Modifier.height(5.dp))
                         media?.let { m ->
-                            Spacer(Modifier.height(14.dp)); HorizontalDivider(color = Color(0x334D9DBB)); Spacer(Modifier.height(12.dp))
+                            Spacer(Modifier.height(5.dp)); HorizontalDivider(color = Color(0x334D9DBB)); Spacer(Modifier.height(5.dp))
                             Text(m.kind, color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
                             Text(m.name, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 2)
                             Text("Süre: ${m.duration}", color = Color(0xFFADBBD1), fontSize = 12.sp)
-                            Spacer(Modifier.height(10.dp))
+                            Spacer(Modifier.height(4.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 OutlinedButton(onClick = {
                                     val chosen = uri ?: return@OutlinedButton
@@ -238,30 +231,15 @@ private fun NovaApp(onCheckUpdates: ((String) -> Unit) -> Unit) {
                                     runCatching { player?.release() }; player = null; uri = null; media = null; playing = false
                                 }, modifier = Modifier.weight(1f)) { Text("KALDIR", color = Color.LightGray) }
                             }
-                            Spacer(Modifier.height(8.dp))
+                            Spacer(Modifier.height(3.dp))
                             Text("Ücretsiz altyazı çevirisi ve Türkçe seslendirme aşağıdaki Film Dublajı bölümünden yapılır. Videodan otomatik konuşma tanıma ve videoya senkron ses yerleştirme henüz hazır değil.",
                                 color = Color(0xFF9EABC4), fontSize = 11.sp)
                         }
                     }
-                    Spacer(Modifier.height(18.dp))
-                    Spacer(Modifier.height(18.dp))
+                    Spacer(Modifier.height(7.dp))
                     FilmDubbingPanel()
-                    Spacer(Modifier.height(18.dp))
-                    Text("NOVA ARAÇLARI", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp,
-                        modifier = Modifier.align(Alignment.Start))
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        FeatureTile("✦", "YAPAY ZEKÂ", "Çoklu model", Modifier.weight(1f))
-                        FeatureTile("◉", "ÇEVİRİ", "Türkçe içerik", Modifier.weight(1f))
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        FeatureTile("♫", "SESLENDİRME", "Ses motoru", Modifier.weight(1f))
-                        FeatureTile("▣", "PROJELER", "Çalışmalarım", Modifier.weight(1f))
-                    }
                 }
-                Spacer(Modifier.height(22.dp))
-                Text("NOVA  •  AKILLI İÇERİK ASİSTANI", color = Color(0xFF63738F), fontSize = 9.sp, letterSpacing = 1.2.sp)
+
             }
             message?.let { msg ->
                 AlertDialog(onDismissRequest = { message = null },
@@ -275,10 +253,10 @@ private fun NovaApp(onCheckUpdates: ((String) -> Unit) -> Unit) {
 @Composable private fun GlassPanel(content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
         .background(Brush.linearGradient(listOf(Color(0xDD172743), Color(0xCC10182B))))
-        .border(1.dp, Color(0x5545BDEB), RoundedCornerShape(22.dp)).padding(18.dp), content = content)
+        .border(1.dp, Color(0x5545BDEB), RoundedCornerShape(22.dp)).padding(10.dp), content = content)
 }
 @Composable private fun NeonButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Button(onClick = onClick, modifier = modifier.height(52.dp), shape = RoundedCornerShape(15.dp),
+    Button(onClick = onClick, modifier = modifier.height(44.dp), shape = RoundedCornerShape(15.dp),
         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF17658A), contentColor = Color.White)) {
         Text(label, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp, fontSize = 12.sp)
     }
