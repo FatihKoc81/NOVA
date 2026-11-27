@@ -1,5 +1,7 @@
 package com.nova.translator
 
+import android.content.Intent
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -16,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URI
@@ -28,6 +31,13 @@ fun FilmDubbingPanel() {
     var checking by remember { mutableStateOf(false) }
     var subtitleInfo by remember { mutableStateOf<SubtitleDocument?>(null) }
     var subtitleName by remember { mutableStateOf("") }
+    var playbackSnapshot by remember { mutableStateOf<ExternalPlaybackSnapshot?>(null) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            playbackSnapshot = PlaybackSessionListener.currentPlayback()
+            delay(1000)
+        }
+    }
     val scope = rememberCoroutineScope()
     val subtitlePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { picked ->
         if (picked != null) scope.launch {
@@ -70,6 +80,22 @@ fun FilmDubbingPanel() {
         Spacer(Modifier.height(9.dp))
         OutlinedButton(onClick = { subtitlePicker.launch(arrayOf("text/*", "application/x-subrip", "application/octet-stream")) },
             modifier = Modifier.fillMaxWidth()) { Text("＋  SRT / VTT ALTYAZI İÇE AKTAR", color = Color(0xFF55D9FF)) }
+        Spacer(Modifier.height(6.dp))
+        OutlinedButton(
+            onClick = { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("DIŞ OYNATICI SENKRON İZNİNİ AÇ", color = Color(0xFF55D9FF)) }
+        Text(
+            if (PlaybackSessionListener.hasNotificationAccess(context)) "Oynatıcı izni açık. NOVA, desteklenen uygulamaların MediaSession zaman bilgisini okuyabilir."
+            else "Otomatik senkron için Android bildirim erişiminden NOVA'ya izin vermen gerekir. Bu izin ses kaydı yapmaz.",
+            color = Color(0xFF8F9DB6), fontSize = 10.sp
+        )
+        playbackSnapshot?.let { playback ->
+            Text(
+                "Oynatıcı: ${playback.title} • ${formatSubtitleTime(playback.positionMs)} / ${formatSubtitleTime(playback.durationMs)} • ${if (playback.isPlaying) "Oynuyor" else "Duraklatıldı"}",
+                color = Color(0xFF55D9FF), fontSize = 11.sp
+            )
+        }
         subtitleInfo?.let { doc ->
             Spacer(Modifier.height(8.dp))
             Text("ALTYAZI: $subtitleName", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
