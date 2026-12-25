@@ -1,0 +1,51 @@
+name: Publish verified NOVA candidate internet channel
+on:
+  push:
+    branches: [ publish/verified-nova-12 ]
+    paths: [ '.github/workflows/publish-verified-nova-12.yml' ]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: nova-dedicated-internet-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: FatihKoc81/NOVA
+    steps:
+      - name: Verify pinned artifact and publish NEW prerelease
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=nova-android-latest
+          candidate=fe23e00b3b66e22365c5df199e989fb6bdfc02a1
+          apk_sha=e4acac295e5ef6f4c31229ca513ebe546873b1fcf6382ec7f78d6364406a3bc8
+          meta_sha=b2fd950bf1ba1b0861b01c0ae717776f42cef0d02f24b0e09ed3ed020e9f2476
+          [[ "$(gh api repos/$GH_REPO/actions/artifacts/17852518546 --jq '.workflow_run.head_sha')" == "$candidate" ]]
+          [[ "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" == v0.4.0 ]]
+          status=$(curl -sS -o /dev/null -w '%{http_code}' "https://api.github.com/repos/$GH_REPO/releases/tags/$tag")
+          [[ "$status" == 404 ]]
+          if gh release view "$tag" >/dev/null 2>&1; then echo "Release already exists; refusing to overwrite"; exit 1; fi
+          gh api repos/$GH_REPO/actions/artifacts/17852518546/zip > candidate.zip
+          echo '76ebe8bee9b593d845b328a4ae859345c3c48511350346e98dffdf836a5cd0a0  candidate.zip' | sha256sum -c -
+          unzip -q candidate.zip -d candidate
+          cd candidate
+          echo "$apk_sha  NOVA-Android.apk" | sha256sum -c -
+          echo "$meta_sha  update.json" | sha256sum -c -
+          jq -e --arg sha "$apk_sha" '.packageName=="com.nova.translator" and .versionCode==12 and .versionName=="0.5.6" and .asset=="NOVA-Android.apk" and .sha256==$sha and .bytes==70822383' update.json
+          sdk=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          "$sdk" verify --print-certs NOVA-Android.apk | grep -F '4155d6f5b6880f54afd436fdb61c9bb8cc767b2b3915366cf1187d51667bf5ee'
+          gh release create "$tag" --target "$candidate" --title "NOVA 0.5.6 Internet Test" --notes "Verified signed internet APK and one-tap updater metadata. Package com.nova.translator, version 0.5.6 (12). Not a Play Store release." --draft --prerelease --latest=false
+          gh release upload "$tag" NOVA-Android.apk
+          gh release upload "$tag" update.json
+          gh release edit "$tag" --draft=false --prerelease --latest=false
+          [[ "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" == v0.4.0 ]]
+          curl -fsSL --retry 3 "https://github.com/$GH_REPO/releases/download/$tag/NOVA-Android.apk" -o published.apk
+          curl -fsSL --retry 3 "https://github.com/$GH_REPO/releases/download/$tag/update.json" -o published.json
+          echo "$apk_sha  published.apk" | sha256sum -c -
+          echo "$meta_sha  published.json" | sha256sum -c -
+          gh release view "$tag" --json url,isPrerelease,isDraft,assets
