@@ -1,0 +1,60 @@
+name: Publish verified NOVA Test 0.5.7
+on:
+  push:
+    branches: [ publish/nova-test-13 ]
+    paths: [ '.github/workflows/publish-nova-test-13.yml' ]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: nova-permanent-test-only
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: FatihKoc81/NOVA
+    steps:
+      - name: Verify pinned artifact and publish separate channels
+        run: |
+          set -euo pipefail
+          candidate=24fd8414772b75a23a865bc7eab518bf5bdbff21
+          stable=nova-test-latest
+          immutable=nova-test-v0.5.7
+          apk_sha=86da80b8d0a2ff2de71365cd1616fae423ccac3b440b693194e7748c39c41dfa
+          meta_sha=5bcf3e8886770462a7381024ef49280f602a28587f836869d0d513938c1c7043
+          [[ "$(gh api repos/$GH_REPO/actions/artifacts/17860496340 --jq '.workflow_run.head_sha')" == "$candidate" ]]
+          normal="$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)"
+          legacy_sha="$(gh api repos/$GH_REPO/releases/tags/nova-android-latest --jq '.assets[]|select(.name=="NOVA-Android.apk")|.digest')"
+          [[ "$legacy_sha" == sha256:e4acac295e5ef6f4c31229ca513ebe546873b1fcf6382ec7f78d6364406a3bc8 ]]
+          for tag in "$stable" "$immutable"; do
+            if gh release view "$tag" >/dev/null 2>&1; then echo "Release already exists, refusing overwrite"; exit 1; fi
+            [[ "$(curl -sS -o /dev/null -w '%{http_code}' "https://api.github.com/repos/$GH_REPO/git/ref/tags/$tag")" == 404 ]]
+          done
+          gh api repos/$GH_REPO/actions/artifacts/17860496340/zip > build.zip
+          echo '937ff73eb833480f6dc5221c475904da56611beddaf1c21abdcd8d6d39349d1c  build.zip' | sha256sum -c -
+          unzip -q build.zip -d build
+          cd build
+          echo "$apk_sha  NOVA-Test.apk" | sha256sum -c -
+          echo "$meta_sha  update.json" | sha256sum -c -
+          jq -e --arg sha "$apk_sha" '.packageName=="com.nova.translator.test" and .versionCode==13 and .versionName=="0.5.7-test" and .asset=="NOVA-Test.apk" and .sha256==$sha and .bytes==70822391' update.json
+          sdk="$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -mindepth 1 -type d | sort -V | tail -1)"
+          "$sdk/apksigner" verify --print-certs NOVA-Test.apk | grep -F 'certificate SHA-256 digest: 4155d6f5b6880f54afd436fdb61c9bb8cc767b2b3915366cf1187d51667bf5ee'
+          "$sdk/aapt" dump badging NOVA-Test.apk > check.txt
+          grep -F "package: name='com.nova.translator.test' versionCode='13' versionName='0.5.7-test'" check.txt
+          grep -F "application-label:'NOVA Test'" check.txt
+          cp NOVA-Test.apk NOVA-0.5.7-Test.apk
+          gh release create "$immutable" NOVA-0.5.7-Test.apk --target "$candidate" --title "NOVA 0.5.7 Test APK" --notes "Permanent independent Test package and pinned owned signing identity. Existing Play/normal package unaffected." --prerelease --latest=false
+          gh release create "$stable" --target "$candidate" --title "NOVA Test APK update channel" --notes "NOVA Test 0.5.7 (13): independent package; verified pinned signing identity." --draft --prerelease --latest=false
+          gh release upload "$stable" NOVA-Test.apk update.json
+          gh release edit "$stable" --draft=false --prerelease --latest=false
+          for url in "$immutable/NOVA-0.5.7-Test.apk" "$stable/NOVA-Test.apk"; do
+            curl -fsSL --retry 3 "https://github.com/$GH_REPO/releases/download/$url" -o public.apk
+            echo "$apk_sha  public.apk" | sha256sum -c -
+          done
+          curl -fsSL --retry 3 "https://github.com/$GH_REPO/releases/download/$stable/update.json" -o public.json
+          echo "$meta_sha  public.json" | sha256sum -c -
+          [[ "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" == "$normal" ]]
+          [[ "$(gh api repos/$GH_REPO/releases/tags/nova-android-latest --jq '.assets[]|select(.name=="NOVA-Android.apk")|.digest')" == "$legacy_sha" ]]
