@@ -3,8 +3,13 @@ on:
   push:
     branches: [ "main", "feature/**" ]
   workflow_dispatch:
+    inputs:
+      publish_internet:
+        description: "Publish signed internet APK and matching update.json to the fixed channel"
+        type: boolean
+        default: false
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -34,8 +39,24 @@ jobs:
         env:
           NOVA_KEYSTORE_PASSWORD: ${{ secrets.NOVA_KEYSTORE_PASSWORD }}
         run: gradle --no-daemon assembleRelease
+      - name: Prepare verified update payload
+        run: |
+          mkdir -p internet-release
+          cp app/build/outputs/apk/release/app-release.apk internet-release/NOVA-Android.apk
+          SDK_TOOLS="$(find "${ANDROID_HOME}/build-tools" -maxdepth 1 -mindepth 1 -type d | sort -V | tail -1)"
+          "$SDK_TOOLS/apksigner" verify internet-release/NOVA-Android.apk
+          python3 tools/make_update_metadata.py internet-release/NOVA-Android.apk "$SDK_TOOLS/aapt" com.nova.translator
+      - name: Publish fixed internet channel only on explicit main dispatch
+        if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_internet
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: nova-android-latest
+          name: NOVA Android Internet
+          make_latest: false
+          files: internet-release/*
+          fail_on_unmatched_files: true
       - uses: actions/upload-artifact@v4
         with:
-          name: NOVA-0.5.5-Release-APK
-          path: app/build/outputs/apk/release/*.apk
+          name: NOVA-Internet-Candidate
+          path: internet-release/*
           if-no-files-found: error

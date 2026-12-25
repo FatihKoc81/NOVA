@@ -3,8 +3,8 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
-val novaVersionCode = providers.gradleProperty("NOVA_VERSION_CODE").orNull?.toIntOrNull() ?: 11
-val novaVersionName = providers.gradleProperty("NOVA_VERSION_NAME").orNull ?: "0.5.5"
+val novaVersionCode = providers.gradleProperty("NOVA_VERSION_CODE").orNull?.toIntOrNull() ?: 12
+val novaVersionName = providers.gradleProperty("NOVA_VERSION_NAME").orNull ?: "0.5.6"
 android {
     namespace = "com.nova.translator"
     compileSdk = 35
@@ -28,6 +28,13 @@ android {
             keyPassword = keyPass
         }
     }
+    val internetUpdates = providers.gradleProperty("NOVA_PLAY_BUILD").orNull != "true"
+    defaultConfig {
+        buildConfigField("boolean", "INTERNET_UPDATES", internetUpdates.toString())
+    }
+    sourceSets.getByName("main").manifest.srcFile(
+        if (internetUpdates) "src/main/AndroidManifest.xml" else "src/play/AndroidManifest.xml"
+    )
     buildTypes {
         getByName("release") {
             signingConfig = signingConfigs.getByName("release")
@@ -39,6 +46,7 @@ android {
     buildFeatures { compose = true; buildConfig = true }
 }
 dependencies {
+    implementation("androidx.core:core:1.15.0")
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.activity:activity-compose:1.10.0")
     implementation("androidx.compose.ui:ui")

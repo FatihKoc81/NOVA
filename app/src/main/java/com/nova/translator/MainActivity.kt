@@ -1,19 +1,12 @@
 package com.nova.translator
 
-import android.app.DownloadManager
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
-import android.os.Environment
 import android.provider.OpenableColumns
-import android.provider.Settings
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -41,96 +34,21 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
 import java.util.Locale
 
 private val Night = Color(0xFF050A18)
 private val Cyan = Color(0xFF55D9FF)
 private val Violet = Color(0xFF9276FF)
-private const val RELEASES_API = "https://api.github.com/repos/FatihKoc81/NOVA/releases/latest"
-
 class MainActivity : ComponentActivity() {
-    private var pendingDownloadId = -1L
-    private val downloadReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action != DownloadManager.ACTION_DOWNLOAD_COMPLETE) return
-            val id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
-            if (id != pendingDownloadId) return
-            try {
-                val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
-                val status = manager.query(DownloadManager.Query().setFilterById(id)).use {
-                    if (!it.moveToFirst()) -1 else it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
-                }
-                if (status != DownloadManager.STATUS_SUCCESSFUL) {
-                    Toast.makeText(context, "APK indirilemedi. Yeniden deneyin.", Toast.LENGTH_LONG).show(); return
-                }
-                val uri = manager.getUriForDownloadedFile(id) ?: return
-                if (!packageManager.canRequestPackageInstalls()) {
-                    Toast.makeText(context, "NOVA için bilinmeyen uygulama yükleme iznini açın.", Toast.LENGTH_LONG).show()
-                    startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))); return
-                }
-                startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION))
-            } catch (e: Exception) {
-                Toast.makeText(context, "Kurulum açılamadı: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
-            }
-        }
-    }
+    private lateinit var updater: fk.update.OneTapUpdater
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val filter = IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE)
-        if (Build.VERSION.SDK_INT >= 33) registerReceiver(downloadReceiver, filter, Context.RECEIVER_EXPORTED)
-        else registerReceiver(downloadReceiver, filter)
-        setContent { NovaApp(onCheckUpdates = ::checkForUpdates) }
+        updater = fk.update.OneTapUpdater(this, "NOVA", "nova-android-latest", "NOVA-Android.apk", BuildConfig.INTERNET_UPDATES)
+        setContent { NovaApp(onCheckUpdates = { updater.check() }) }
     }
-    override fun onDestroy() { runCatching { unregisterReceiver(downloadReceiver) }; super.onDestroy() }
-
-    private fun checkForUpdates(showMessage: (String) -> Unit) {
-        lifecycleScope.launch {
-            showMessage("NOVA sürümü kontrol ediliyor…")
-            val release = withContext(Dispatchers.IO) {
-                runCatching {
-                    val c = (URL(RELEASES_API).openConnection() as HttpURLConnection).apply {
-                        connectTimeout = 12000; readTimeout = 12000
-                        setRequestProperty("Accept", "application/vnd.github+json")
-                        setRequestProperty("User-Agent", "NOVA-Android")
-                    }
-                    try {
-                        if (c.responseCode !in 200..299) return@runCatching null
-                        val j = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
-                        val tag = j.optString("tag_name").removePrefix("v")
-                        val assets = j.optJSONArray("assets") ?: return@runCatching null
-                        var apk: String? = null
-                        for (i in 0 until assets.length()) {
-                            val a = assets.getJSONObject(i)
-                            if (a.optString("name").endsWith(".apk", true)) { apk = a.optString("browser_download_url"); break }
-                        }
-                        if (tag.isBlank() || apk.isNullOrBlank()) null else tag to apk
-                    } finally { c.disconnect() }
-                }.getOrNull()
-            }
-            if (release == null) { showMessage("Henüz yayımlanmış yeni APK bulunamadı."); return@launch }
-            val (version, url) = release
-            val installed = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
-            if (version == installed) { showMessage("NOVA güncel. Sürüm $installed"); return@launch }
-            if (!packageManager.canRequestPackageInstalls()) {
-                showMessage("Güncellemeyi kurmak için NOVA'ya bilinmeyen uygulama yükleme izni verin.")
-                startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))); return@launch
-            }
-            val request = DownloadManager.Request(Uri.parse(url)).setTitle("NOVA güncellemesi")
-                .setDescription("NOVA $version indiriliyor")
-                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "NOVA-$version.apk")
-                .setMimeType("application/vnd.android.package-archive")
-            pendingDownloadId = (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
-            showMessage("NOVA $version indiriliyor. İndirme bitince kurulum ekranı açılacak.")
-        }
+    override fun onResume() {
+        super.onResume()
+        if (::updater.isInitialized) updater.resume()
     }
 }
 
@@ -155,7 +73,7 @@ private fun readMedia(context: Context, uri: Uri): MediaInfo {
 }
 
 @Composable
-private fun NovaApp(onCheckUpdates: ((String) -> Unit) -> Unit) {
+private fun NovaApp(onCheckUpdates: () -> Unit) {
     val context = LocalContext.current
     var uri by remember { mutableStateOf<Uri?>(null) }
     var media by remember { mutableStateOf<MediaInfo?>(null) }
@@ -194,7 +112,7 @@ private fun NovaApp(onCheckUpdates: ((String) -> Unit) -> Unit) {
                         Text("NOVA AYARLARI", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                         Text("Sürüm ${context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()}", color = Color.LightGray)
                         Spacer(Modifier.height(14.dp))
-                        NeonButton("GÜNCELLEMELERİ DENETLE", Modifier.fillMaxWidth()) { onCheckUpdates { message = it } }
+                        NeonButton("GÜNCELLEMELERİ DENETLE", Modifier.fillMaxWidth()) { onCheckUpdates() }
                     }
                 } else {
                     Image(painterResource(R.drawable.nova_logo), "NOVA", Modifier.size(190.dp), contentScale = ContentScale.Fit)

@@ -23,8 +23,8 @@ Import permitted media, extract audio, transcribe, translate to Turkish, generat
 - Application ID is permanently com.nova.translator. Do not change it for normal updates.
 - All installable releases must be signed with the same private release keystore.
 - Never commit the keystore, passwords, API keys, or signing material to this repository.
-- Release APKs are published as GitHub Releases from version tags such as v0.2.0.
-- The in-app update checker reads the latest GitHub Release and installs its APK.
+- Internet APK and update.json are published to the fixed nova-android-latest GitHub release tag using the manual main workflow publish flag.
+- The in-app updater checks the fixed channel, validates APK SHA-256, package, signing certificate and strictly higher versionCode before offering Android installation. Play builds (-PNOVA_PLAY_BUILD=true) must update through Play instead.
 - Increase NOVA_VERSION_CODE for every release; it must always be higher than the previous release.
 
 ### One-time GitHub signing setup
@@ -37,7 +37,7 @@ Create one private Android release keystore, keep a secure offline backup, and c
 - NOVA_KEY_PASSWORD: key password
 
 Optional Actions variable:
-- NOVA_VERSION_CODE: monotonically increasing integer; default is 2
+- NOVA_VERSION_CODE: monotonically increasing integer; default is 12
 
 Do not regenerate or replace this keystore for future updates. If it is lost, existing installations cannot receive normally signed in-place updates.
 
