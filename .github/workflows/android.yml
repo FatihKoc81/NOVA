@@ -1,7 +1,7 @@
 name: NOVA Android Build
 on:
   push:
-    branches: [ "main", "feature/**" ]
+    branches: [ "main", "feature/**", "candidate/one-tap-updater" ]
   workflow_dispatch:
     inputs:
       publish_internet:
