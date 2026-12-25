@@ -4,21 +4,21 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application android:allowBackup="true" android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher_round" android:label="NOVA"
+        android:roundIcon="@mipmap/ic_launcher_round" android:label="NOVA Test"
         android:supportsRtl="true" android:theme="@style/NovaTheme">
         <provider android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fkupdater" android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/fk_update_paths" />
         </provider>
-        <activity android:name=".MainActivity" android:exported="true">
+        <activity android:name="com.nova.translator.MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
         <service
-            android:name=".PlaybackSessionListener"
-            android:label="NOVA oynatıcı senkronizasyonu"
+            android:name="com.nova.translator.PlaybackSessionListener"
+            android:label="NOVA Test oynatıcı senkronizasyonu"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
             android:exported="true">
             <intent-filter>

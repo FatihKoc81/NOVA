@@ -44,7 +44,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var updater: OneTapUpdater
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        updater = OneTapUpdater(this, "NOVA", "nova-android-latest", "NOVA-Android.apk", BuildConfig.INTERNET_UPDATES)
+        updater = OneTapUpdater(this, "NOVA", "nova-test-latest", "NOVA-Test.apk", BuildConfig.INTERNET_UPDATES)
         setContent { NovaApp(onCheckUpdates = { updater.check() }) }
     }
     override fun onResume() {
@@ -101,7 +101,7 @@ private fun NovaApp(onCheckUpdates: () -> Unit) {
                         Image(painterResource(R.drawable.nova_logo), "NOVA logosu", Modifier.size(52.dp).clip(CircleShape), contentScale = ContentScale.Crop)
                         Spacer(Modifier.width(10.dp))
                         Column {
-                            Text("NOVA", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 3.sp)
+                            Text("NOVA Test", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 3.sp)
                             Text("YAPAY ZEKÂ ASİSTANI", color = Cyan, fontSize = 9.sp, letterSpacing = 1.4.sp)
                         }
                     }
