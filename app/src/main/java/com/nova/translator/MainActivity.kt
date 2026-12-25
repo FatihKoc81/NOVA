@@ -35,15 +35,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
+import fk.update.OneTapUpdater
 
 private val Night = Color(0xFF050A18)
 private val Cyan = Color(0xFF55D9FF)
 private val Violet = Color(0xFF9276FF)
 class MainActivity : ComponentActivity() {
-    private lateinit var updater: fk.update.OneTapUpdater
+    private lateinit var updater: OneTapUpdater
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        updater = fk.update.OneTapUpdater(this, "NOVA", "nova-android-latest", "NOVA-Android.apk", BuildConfig.INTERNET_UPDATES)
+        updater = OneTapUpdater(this, "NOVA", "nova-android-latest", "NOVA-Android.apk", BuildConfig.INTERNET_UPDATES)
         setContent { NovaApp(onCheckUpdates = { updater.check() }) }
     }
     override fun onResume() {
